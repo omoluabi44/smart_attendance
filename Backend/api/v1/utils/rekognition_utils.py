@@ -1,5 +1,6 @@
 import boto3
 import os
+import re
 import logging
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,48 @@ def ensure_session_collection(session_id: str):
     except Exception as e:
         logger.error(f"Error creating collection {collection_id}: {e}")
     return collection_id
+
+
+def index_face_bytes(user_id, image_bytes, collection_ids, quality_filter="AUTO", user_match_threshold=70):
+    """Index the SAME face image into multiple collections (registration -> scan collections).
+
+    Returns the list of collection ids the face was successfully indexed into.
+    """
+    if not collection_ids:
+        return []
+    client = get_rekognition_client()
+    external_id = re.sub(r'[^a-zA-Z0-9_.\-:]', '_', str(user_id))[:128]
+    indexed = []
+    for collection_id in collection_ids:
+        try:
+            try:
+                client.create_user(CollectionId=collection_id, UserId=external_id)
+            except Exception:
+                pass
+            res = client.index_faces(
+                CollectionId=collection_id,
+                Image={'Bytes': image_bytes},
+                ExternalImageId=external_id,
+                MaxFaces=1,
+                QualityFilter=quality_filter,
+            )
+            records = res.get('FaceRecords', [])
+            if not records:
+                continue
+            face_id = records[0]['Face']['FaceId']
+            try:
+                client.associate_faces(
+                    CollectionId=collection_id,
+                    UserId=external_id,
+                    FaceIds=[face_id],
+                    UserMatchThreshold=user_match_threshold,
+                )
+            except Exception as exc:
+                logger.warning("associate_faces failed in %s: %s", collection_id, exc)
+            indexed.append(collection_id)
+        except Exception as exc:
+            logger.warning("index_face_bytes failed in %s: %s", collection_id, exc)
+    return indexed
 
 
 def search_faces_and_detect_intruders(session_id: str, image_bytes: bytes, threshold: float = 85.0):

@@ -41,6 +41,13 @@ BUCKET_NAME = os.getenv('AWS_S3_BUCKET_NAME', 'facepass-file')
 ses = storage._DBStorage__session
 
 
+def _user_session_collection_ids(user_id):
+    """Collection ids (per session) the user is enrolled in — where scanning looks."""
+    from api.v1.utils.rekognition_utils import ensure_session_collection
+    rows = ses.query(SessionEnrollment).filter_by(user_id=user_id).all()
+    return [ensure_session_collection(r.session_id) for r in rows]
+
+
 # ─── Presigned URL Generation ──────────────────────────────────────────────────
 
 @app_views.route('/lecturer/sessions/<session_id>/attendance/presigned-url', methods=['GET'], strict_slashes=False)
@@ -357,15 +364,17 @@ def register_face():
         return make_response(jsonify({"error": "No user_id provided"}), 400)
 
     # Validate user exists in database
-    user = storage.get_id(User, user_id.strip())
+    user_id = user_id.strip()
+    user = storage.get_id(User, user_id)
     if not user:
         return make_response(jsonify({"error": "User not found in database"}), 404)
 
+    image_bytes = file.read()
     try:
         response = rekognition.index_faces(
             CollectionId='Student',
-            Image={'Bytes': file.read()},
-            ExternalImageId=user_id.strip(),
+            Image={'Bytes': image_bytes},
+            ExternalImageId=user_id,
             MaxFaces=1,
             QualityFilter="AUTO"
         )
@@ -375,10 +384,16 @@ def register_face():
 
         face_id = response['FaceRecords'][0]['Face']['FaceId']
 
+        # CRITICAL: also index into the per-session collections attendance scanning uses.
+        from api.v1.utils.rekognition_utils import index_face_bytes
+        session_collections = _user_session_collection_ids(user_id)
+        indexed_sessions = index_face_bytes(user_id, image_bytes, session_collections)
+
         return make_response(jsonify({
             "status": "success",
             "message": f"Face indexed for user: {user_id}",
-            "face_id": face_id
+            "face_id": face_id,
+            "sessions_indexed": indexed_sessions
         }), 200)
 
     except Exception as e:
@@ -398,11 +413,16 @@ def register_faces():
         return make_response(jsonify({"error": "No user_id provided"}), 400)
 
     # Validate user exists
-    user = storage.get_id(User, user_id.strip())
+    user_id = user_id.strip()
+    user = storage.get_id(User, user_id)
     if not user:
         return make_response(jsonify({"error": "User not found in database"}), 404)
 
+    from api.v1.utils.rekognition_utils import index_face_bytes
+    session_collections = _user_session_collection_ids(user_id)
+
     face_ids = []
+    sessions_indexed = set()
     try:
         # Create Rekognition User (ignore if already exists)
         try:
@@ -413,15 +433,20 @@ def register_faces():
 
         # Index images with ExternalImageId for video compatibility
         for file in files:
+            image_bytes = file.read()
             response = rekognition.index_faces(
                 CollectionId='Student',
-                Image={'Bytes': file.read()},
+                Image={'Bytes': image_bytes},
                 ExternalImageId=user_id,
                 MaxFaces=1,
                 QualityFilter="AUTO"
             )
             if response['FaceRecords']:
                 face_ids.append(response['FaceRecords'][0]['Face']['FaceId'])
+
+            # CRITICAL: also index into the per-session collections used by scanning.
+            for cid in index_face_bytes(user_id, image_bytes, session_collections):
+                sessions_indexed.add(cid)
 
         # Associate faces with the User API user
         if face_ids:
@@ -435,7 +460,8 @@ def register_faces():
         return make_response(jsonify({
             "status": "success",
             "message": f"Associated {len(face_ids)} faces to User: {user_id}",
-            "face_ids": face_ids
+            "face_ids": face_ids,
+            "sessions_indexed": sorted(sessions_indexed)
         }), 200)
 
     except Exception as e:
@@ -443,6 +469,75 @@ def register_faces():
 
 
 # ─── Face Verification (Single) ───────────────────────────────────────────────
+
+@app_views.route('/lecturer/sessions/<session_id>/reindex-faces', methods=['POST'], strict_slashes=False)
+@jwt_required()
+@role_required('lecturer', 'admin')
+def reindex_session_faces(session_id):
+    """Backfill: index each enrolled student's face image into this session's collection."""
+    session_obj = storage.get_id(Sessions, session_id)
+    if not session_obj:
+        return make_response(jsonify({"error": "Session not found"}), 404)
+
+    lecturer_id = get_jwt_identity()
+    user_obj = storage.get_id(User, lecturer_id)
+    is_assigned = ses.query(LecturerSession).filter_by(
+        session_id=session_id, lecturer_id=lecturer_id
+    ).first()
+    if not is_assigned and (not user_obj or user_obj.role != 'admin'):
+        return make_response(jsonify({"error": "You are not assigned to this session"}), 403)
+
+    from api.v1.utils.rekognition_utils import ensure_session_collection
+    from api.v1.utils.webhook_dispatcher import fetch_coursepass_api
+
+    collection_id = ensure_session_collection(session_id)
+    enrollments = ses.query(SessionEnrollment).filter_by(session_id=session_id).all()
+    indexed, missing = [], []
+
+    for enrollment in enrollments:
+        uid = enrollment.user_id
+        remote = fetch_coursepass_api(f"/api/v1/user/{uid}", cache_ttl=0) or {}
+        prof = remote.get('profile') if isinstance(remote.get('profile'), dict) else {}
+        s3_key = remote.get('face_image_s3_key') or prof.get('face_image_s3_key')
+        bucket = (remote.get('face_image_bucket')
+                  or os.getenv('COURSEPASS_S3_BUCKET')
+                  or 'coursepass-profile-bucket')
+        if not s3_key:
+            # Fall back to the S3 object behind the student's profile image URL.
+            from api.v1.views.integrations import _parse_s3_url
+            derived_bucket, derived_key = _parse_s3_url(
+                remote.get('profile_image') or prof.get('profile_image')
+            )
+            if derived_key:
+                s3_key, bucket = derived_key, (derived_bucket or bucket)
+        if not s3_key:
+            missing.append({"user_id": uid, "reason": "no face image on CoursePass"})
+            continue
+        try:
+            res = rekognition.index_faces(
+                CollectionId=collection_id,
+                Image={'S3Object': {'Bucket': bucket, 'Name': s3_key}},
+                ExternalImageId=uid,
+                MaxFaces=1,
+                QualityFilter='AUTO',
+            )
+            if res.get('FaceRecords'):
+                indexed.append(uid)
+            else:
+                missing.append({"user_id": uid, "reason": "no face detected in image"})
+        except Exception as exc:
+            missing.append({"user_id": uid, "reason": str(exc)[:120]})
+
+    return make_response(jsonify({
+        "session_id": session_id,
+        "collection_id": collection_id,
+        "roster": len(enrollments),
+        "indexed_count": len(indexed),
+        "missing_count": len(missing),
+        "indexed_user_ids": indexed,
+        "missing": missing,
+    }), 200)
+
 
 @app_views.route('/verify-face', methods=["POST"], strict_slashes=False)
 @jwt_required()

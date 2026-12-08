@@ -47,6 +47,24 @@ def _normalize_course_code(code: str) -> str:
     return re.sub(r'[^a-zA-Z0-9]', '', str(code or '')).upper()
 
 
+def _parse_s3_url(url):
+    """Return (bucket, key) parsed from an S3 URL, else (None, None)."""
+    raw = str(url or '').strip()
+    if not raw:
+        return None, None
+    patterns = [
+        r'^https?://([a-z0-9.\-]+)\.s3[.\-][a-z0-9\-]+\.amazonaws\.com/(.+)$',
+        r'^https?://([a-z0-9.\-]+)\.s3\.amazonaws\.com/(.+)$',
+        r'^https?://s3[.\-][a-z0-9\-]+\.amazonaws\.com/([a-z0-9.\-]+)/(.+)$',
+        r'^https?://s3\.amazonaws\.com/([a-z0-9.\-]+)/(.+)$',
+    ]
+    for pat in patterns:
+        m = re.match(pat, raw)
+        if m:
+            return m.group(1), m.group(2).split('?')[0]
+    return None, None
+
+
 def _index_student_in_session_collection(session_id: str, student_id: str, data: dict):
     """Ensure the session Rekognition collection exists and index/associate the student's face if S3 info is available."""
     collection_id = ensure_session_collection(session_id)
@@ -56,6 +74,12 @@ def _index_student_in_session_collection(session_id: str, student_id: str, data:
         or os.getenv('COURSEPASS_S3_BUCKET')
         or 'coursepass-profile-bucket'
     ).strip()
+
+    if not s3_key:
+        # Fall back to the S3 object behind the student's profile image URL.
+        derived_bucket, derived_key = _parse_s3_url(data.get('profile_image'))
+        if derived_key:
+            s3_bucket, s3_key = (derived_bucket or s3_bucket), derived_key
 
     if not s3_key:
         return
@@ -148,6 +172,10 @@ def _merge_remote_user_fields(data: dict, remote_u: dict) -> dict:
     remote_s3_key = (prof.get('face_image_s3_key') or remote_u.get('face_image_s3_key') or '').strip()
     if remote_s3_key and not merged.get('face_image_s3_key'):
         merged['face_image_s3_key'] = remote_s3_key
+
+    remote_profile_img = (prof.get('profile_image') or remote_u.get('profile_image') or '').strip()
+    if remote_profile_img and not merged.get('profile_image'):
+        merged['profile_image'] = remote_profile_img
 
     return merged
 
