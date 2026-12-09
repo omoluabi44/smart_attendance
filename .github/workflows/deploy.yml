@@ -52,8 +52,11 @@ jobs:
           context: ./facepass-web
           file: ./facepass-web/dockerfile
           push: true
+          # Frontend calls this API base. Defaults to the FacePass API until the
+          # merged CoursePass backend is live; then flip the repo variable
+          # NEXT_PUBLIC_API_URL to https://api.coursepass.app/api/v1/ (no code change).
           build-args: |
-            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'https://api.coursepass.app/api/v1/' }}
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'https://facepass.coursepass.app/api/v1/' }}
           tags: ${{ steps.meta.outputs.tag }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
@@ -193,3 +196,65 @@ jobs:
 
             # 8. Reload Nginx configuration
             sudo docker compose -f docker-compose.prod.yml exec -T nginx nginx -s reload || true
+
+      # Credential-free post-deploy gate. Runs from the runner against the public
+      # endpoints, so it never needs a lecturer account or AWS access.
+      # A non-zero exit fails the workflow (deploy shows red instead of silently
+      # shipping a broken stack).
+      - name: Post-deploy verification (health + frontend + API target)
+        if: success()
+        run: |
+          set -uo pipefail
+          API_BASE="${{ vars.NEXT_PUBLIC_API_URL || 'https://facepass.coursepass.app/api/v1/' }}"
+          API_BASE="${API_BASE%/}"
+          ROOT="${API_BASE%/api/v1}"
+          SITE="https://facepass.coursepass.app"
+          fail=0
+
+          echo "::group::API health ($API_BASE/health)"
+          code=""
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /tmp/health.json -w '%{http_code}' "$API_BASE/health" || true)
+            if [ "$code" = "200" ]; then break; fi
+            echo "attempt $i/12: HTTP $code"
+            sleep 5
+          done
+          cat /tmp/health.json 2>/dev/null || true
+          echo
+          if [ "$code" = "200" ]; then
+            echo "PASS  API health"
+          else
+            echo "FAIL  API health (HTTP $code)"
+            fail=1
+          fi
+          echo "::endgroup::"
+
+          echo "::group::Frontend served ($SITE)"
+          wcode=$(curl -s -o /dev/null -w '%{http_code}' "$SITE" || true)
+          if [ "$wcode" = "200" ]; then echo "PASS  frontend ($wcode)"; else echo "FAIL  frontend (HTTP $wcode)"; fail=1; fi
+          echo "::endgroup::"
+
+          echo "::group::Configured API target reachable (what the frontend bundle calls)"
+          tcode=$(curl -s -o /dev/null -w '%{http_code}' "$API_BASE/health" || true)
+          echo "frontend targets: $API_BASE"
+          if [ "$tcode" = "200" ]; then
+            echo "PASS  target API"
+          else
+            echo "FAIL  target API (HTTP $tcode). If you just cut over, the CoursePass"
+            echo "      backend may not be deployed yet - revert the NEXT_PUBLIC_API_URL repo variable."
+            fail=1
+          fi
+          echo "::endgroup::"
+
+          echo "::group::JWKS (informational - only published in coursepass identity mode)"
+          for u in "$ROOT/.well-known/jwks.json" "$API_BASE/.well-known/jwks.json"; do
+            jc=$(curl -s -o /dev/null -w '%{http_code}' "$u" || true)
+            echo "$u -> HTTP $jc"
+          done
+          echo "::endgroup::"
+
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::Post-deploy verification failed"
+            exit 1
+          fi
+          echo "Post-deploy verification passed."
