@@ -445,6 +445,10 @@ def delete_session_quiz(session_id, quiz_id):
 
 
 @app_views.route('/integrations/coursepass/quiz-results', methods=['POST'], strict_slashes=False)
+# CoursePass (Django) posts quiz submissions here:
+#   {FACEPASS_API_BASE_URL}/api/v1/coursepass/quizzes/submissions/
+# Keep both paths bound to the same handler so either client shape works.
+@app_views.route('/coursepass/quizzes/submissions', methods=['POST'], strict_slashes=False)
 def sync_quiz_results():
     """Inbound endpoint: Sync student quiz grades from CoursePass."""
     api_key = (
