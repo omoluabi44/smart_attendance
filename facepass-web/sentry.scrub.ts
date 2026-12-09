@@ -1,17 +1,13 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * Shared Sentry event scrubbing helpers.
+ * Sentry event scrubbing helpers.
  *
  * FacePass handles biometric/PII data and AWS presigned URLs whose query
  * strings contain SigV4 signature material. We never want those to reach
  * Sentry, so URLs are reduced to scheme + host + path before being sent.
  */
 
-type SentryLikeEvent = {
-  request?: { url?: string; query_string?: unknown; data?: unknown; cookies?: unknown };
-  breadcrumbs?: Array<{ data?: Record<string, unknown> }>;
-};
-
-function stripQuery(url: unknown): unknown {
+function stripQuery(url: any): any {
   if (typeof url !== "string") return url;
   try {
     const parsed = new URL(url);
@@ -24,22 +20,20 @@ function stripQuery(url: unknown): unknown {
   }
 }
 
-export function scrubEventUrls(event: SentryLikeEvent): SentryLikeEvent {
-  if (event.request) {
-    if (event.request.url) event.request.url = stripQuery(event.request.url) as string;
+export function scrubEventUrls(event: any): any {
+  if (event && event.request) {
+    if (event.request.url) event.request.url = stripQuery(event.request.url);
     delete event.request.query_string;
     delete event.request.data;
     delete event.request.cookies;
   }
 
-  if (Array.isArray(event.breadcrumbs)) {
+  if (event && Array.isArray(event.breadcrumbs)) {
     for (const crumb of event.breadcrumbs) {
-      if (crumb?.data && typeof crumb.data === "object") {
+      if (crumb && crumb.data && typeof crumb.data === "object") {
         for (const key of ["url", "from", "to"]) {
           if (key in crumb.data) {
-            (crumb.data as Record<string, unknown>)[key] = stripQuery(
-              (crumb.data as Record<string, unknown>)[key]
-            );
+            crumb.data[key] = stripQuery(crumb.data[key]);
           }
         }
       }
