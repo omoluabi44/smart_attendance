@@ -23,6 +23,7 @@ def get_universities():
 
 
 @app_views.route('/universities', methods=['POST'], strict_slashes=False)
+@jwt_required()
 def post_universities():
     """
     Creates new university.
@@ -41,6 +42,7 @@ def post_universities():
 
 
 @app_views.route('/universities/<universities_id>', methods=['PUT'], strict_slashes=False)
+@jwt_required()
 def put_Universities(universities_id):
     """
     Updates existing University.
@@ -61,6 +63,7 @@ def put_Universities(universities_id):
 
 
 @app_views.route('/universities/<universities_id>', methods=['DELETE'], strict_slashes=False)
+@jwt_required()
 def delete_university(universities_id):
     """
     Deletes University by its ID.

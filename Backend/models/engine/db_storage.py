@@ -23,7 +23,7 @@ from models.attendance_log import AttendanceLog
 from models.session_enrollment import SessionEnrollment
 from models.notification import Notification
 from models.course_material import CourseMaterial
-from models.quiz import Quiz, QuizResult
+from models.quiz import Quiz, QuizResult, Quize
 
 from os import getenv
 import sqlalchemy
@@ -36,7 +36,7 @@ classes = {
              "Universities":Universities, "College":College,"Department":Department, 
             "Profile":Profile, "AuthProvider":AuthProvider,
             "LecturerSession":LecturerSession, "AttendanceLog":AttendanceLog,
-            "SessionEnrollment":SessionEnrollment, "Notification":Notification, "CourseMaterial":CourseMaterial, "Quiz":Quiz, "QuizResult":QuizResult,
+            "SessionEnrollment":SessionEnrollment, "Notification":Notification, "CourseMaterial":CourseMaterial, "Quiz":Quiz, "QuizResult":QuizResult, "Quize":Quize,
           }
 
 
@@ -110,6 +110,19 @@ class DBStorage:
                 if "timetable" not in session_cols:
                     with self.__engine.begin() as conn:
                         conn.execute(text("ALTER TABLE session_year ADD COLUMN timetable JSON NULL"))
+            if "quizzes" in inspector.get_table_names():
+                quiz_cols = [c["name"] for c in inspector.get_columns("quizzes")]
+                with self.__engine.begin() as conn:
+                    if "courseID" not in quiz_cols:
+                        conn.execute(text("ALTER TABLE quizzes ADD COLUMN courseID VARCHAR(60) NULL"))
+                    if "university_code" not in quiz_cols:
+                        conn.execute(text("ALTER TABLE quizzes ADD COLUMN university_code VARCHAR(128) NULL"))
+                    if "topic" not in quiz_cols:
+                        conn.execute(text("ALTER TABLE quizzes ADD COLUMN topic VARCHAR(120) NULL"))
+                    if "year" not in quiz_cols:
+                        conn.execute(text("ALTER TABLE quizzes ADD COLUMN year VARCHAR(120) NULL"))
+                    if "questions" not in quiz_cols:
+                        conn.execute(text("ALTER TABLE quizzes ADD COLUMN questions JSON NULL"))
         except Exception as e:
             print(f"[DBStorage] Schema check warning: {e}")
         sess_factory = sessionmaker(bind=self.__engine, expire_on_commit=False)

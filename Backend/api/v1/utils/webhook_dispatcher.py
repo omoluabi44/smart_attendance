@@ -44,8 +44,13 @@ def invalidate_coursepass_cache(path_prefix: str = None):
 
 def _get_candidate_base_urls() -> list:
     candidates = []
+    # Localhost fallbacks are only used when explicitly enabled (local dev),
+    # so the S2S secret is never broadcast to services on the loopback in prod.
+    allow_localhost = os.getenv('COURSEPASS_ALLOW_LOCALHOST', '').lower() in ('1', 'true', 'yes')
+
     env_base = _normalize_coursepass_base_url(os.getenv('COURSEPASS_API_BASE_URL', ''))
-    if env_base and env_base not in ('http://localhost:8000', 'http://127.0.0.1:8000'):
+    is_loopback = bool(env_base) and env_base.startswith(('http://localhost', 'http://127.0.0.1'))
+    if env_base and (allow_localhost or not is_loopback):
         candidates.append(env_base)
 
     if 'https://api.coursepass.app' not in candidates:
@@ -55,9 +60,10 @@ def _get_candidate_base_urls() -> list:
     if derived and derived not in candidates:
         candidates.append(derived)
 
-    for local_url in ('http://localhost:8000', 'http://127.0.0.1:8000'):
-        if local_url not in candidates:
-            candidates.append(local_url)
+    if allow_localhost:
+        for local_url in ('http://localhost:8000', 'http://127.0.0.1:8000'):
+            if local_url not in candidates:
+                candidates.append(local_url)
 
     return candidates
 
@@ -66,31 +72,38 @@ def _build_coursepass_s2s_headers() -> dict:
     secret = (
         os.getenv('FACEPASS_S2S_API_KEY')
         or os.getenv('COURSEPASS_SERVICE_SECRET')
-        or 'facepass-dev-s2s-key'
+        or ''
     ).strip()
-    return {
+    headers = {
         "Accept": "application/json",
         "Content-Type": "application/json",
-        "X-FacePass-Api-Key": secret,
-        "X-API-Key": secret,
-        "Authorization": f"Bearer {secret}",
     }
+    if secret:
+        headers["X-FacePass-Api-Key"] = secret
+        headers["X-API-Key"] = secret
+        headers["Authorization"] = f"Bearer {secret}"
+    return headers
 
 
 def _post_coursepass_webhook(path: str, payload: dict, timeout: int = 8) -> bool:
     """
     POST a webhook payload to CoursePass across candidate base URLs.
-    Retries with fallback S2S key if the server uses the default dev key.
     """
     secrets_to_try = []
     for candidate_secret in (
         os.getenv('FACEPASS_S2S_API_KEY', '').strip(),
         os.getenv('COURSEPASS_SERVICE_SECRET', '').strip(),
-        'facepass-dev-s2s-key',
-        'facepass_coursepass_secret',
     ):
         if candidate_secret and candidate_secret not in secrets_to_try:
             secrets_to_try.append(candidate_secret)
+
+    if not secrets_to_try:
+        logger.error(
+            "No CoursePass S2S secret configured (FACEPASS_S2S_API_KEY / "
+            "COURSEPASS_SERVICE_SECRET); refusing to dispatch unsigned webhook %s",
+            path,
+        )
+        return False
 
     for base in _get_candidate_base_urls():
         url = f"{base}{path}"
@@ -257,19 +270,66 @@ def dispatch_material_webhook(course_id: str, material_id: str, title: str, mate
     thread = threading.Thread(target=dispatch_material_webhook_sync, args=(course_id, material_id, title, material_type, file_url))
     thread.start()
 
-def dispatch_quiz_webhook_sync(course_id: str, quiz_id: str, title: str, scheduled_at: str, duration_minutes: int, is_graded: bool):
+def dispatch_quiz_webhook_sync(
+    course_id: str,
+    quiz_id: str,
+    title: str,
+    scheduled_at: str,
+    duration_minutes: int,
+    is_graded: bool,
+    questions: list = None,
+    topic: str = None,
+    year: str = None,
+    university_code: str = None,
+    description: str = None,
+):
     payload = {
         "course_id": course_id,
         "course_code": course_id,
+        "courseID": course_id,
         "quiz_id": quiz_id,
         "facepass_quiz_id": quiz_id,
         "title": title,
+        "topic": topic or title,
+        "year": year or "2025/2026",
+        "university_code": university_code or "",
+        "description": description or "",
         "scheduled_at": scheduled_at,
         "duration_minutes": duration_minutes,
         "is_graded": is_graded,
+        "questions": questions or [],
     }
-    _post_coursepass_webhook('/api/v1/facepass/webhooks/quizzes/', payload, timeout=6)
+    _post_coursepass_webhook('/api/v1/facepass/webhooks/quizzes/', payload, timeout=8)
 
-def dispatch_quiz_webhook(course_id: str, quiz_id: str, title: str, scheduled_at: str, duration_minutes: int, is_graded: bool):
-    thread = threading.Thread(target=dispatch_quiz_webhook_sync, args=(course_id, quiz_id, title, scheduled_at, duration_minutes, is_graded))
+
+def dispatch_quiz_webhook(
+    course_id: str,
+    quiz_id: str,
+    title: str,
+    scheduled_at: str,
+    duration_minutes: int,
+    is_graded: bool,
+    questions: list = None,
+    topic: str = None,
+    year: str = None,
+    university_code: str = None,
+    description: str = None,
+):
+    thread = threading.Thread(
+        target=dispatch_quiz_webhook_sync,
+        args=(
+            course_id,
+            quiz_id,
+            title,
+            scheduled_at,
+            duration_minutes,
+            is_graded,
+            questions,
+            topic,
+            year,
+            university_code,
+            description,
+        ),
+    )
     thread.start()
+

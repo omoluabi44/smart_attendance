@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 import os
 import json
 import re
+from api.v1.utils.roles import role_required
 from api.v1.utils.webhook_dispatcher import dispatch_course_config_webhook, fetch_coursepass_api
 
 session = storage._DBStorage__session
@@ -48,6 +49,8 @@ def get_courses_sitemap():
 
 
 @app_views.route('/course', methods=['POST'], strict_slashes=False)
+@jwt_required()
+@role_required('lecturer', 'admin')
 def post_course():
     """
     Creates a new Course.
@@ -68,6 +71,8 @@ def post_course():
 
 
 @app_views.route('/course/<course_id>', methods=['PUT'], strict_slashes=False)
+@jwt_required()
+@role_required('lecturer', 'admin')
 def put_course(course_id):
     """
     Updates an existing Course.

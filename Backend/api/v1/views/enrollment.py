@@ -28,11 +28,16 @@ def get_enrollment_user(user_id):
     """
     get user enrolled courses
     """
+    requester_id = get_jwt_identity()
+    requester = storage.get_id(User, requester_id)
+    if requester_id != user_id and (not requester or requester.role not in ('admin', 'lecturer')):
+        return make_response(jsonify({"error": "Forbidden"}), 403)
     courses = get_enrollment_user_memoized(user_id)
     return make_response(jsonify(courses), 200)
 
-    return make_response(jsonify(user_course_dict),200)
+
 @app_views.route('/enrollment/course/<course_id>/', methods=["GET"], strict_slashes=False)
+@jwt_required()
 def get_enrollment_course(course_id):
     course = storage.get(Courses,course_id ) 
    
@@ -45,7 +50,7 @@ def get_enrollment_course(course_id):
  
 @app_views.route('/enrollment', methods=['POST'], strict_slashes=False)
 # @swag_from(join(dirname(__file__), 'documentation/enrollment/post_enrollment.yml'))
-# @jwt_required()
+@jwt_required()
 def post_enrollment():
     """
     assigned courses for  user
@@ -92,7 +97,7 @@ def post_enrollment():
 
 @app_views.route('/enrollment/<enrollment_id>', methods=['PUT'], strict_slashes=False)
 # @swag_from(join(dirname(__file__), 'documentation/enrollment/update_enrollment.yml'))
-# @jwt_required()
+@jwt_required()
 def put_enrollment(enrollment_id):
     """
     Updates an existing enrollment .
@@ -101,6 +106,13 @@ def put_enrollment(enrollment_id):
  
     if not enrollment:
         abort(404)
+
+    requester_id = get_jwt_identity()
+    requester = storage.get_id(User, requester_id)
+    is_admin = bool(requester and requester.role == 'admin')
+    if requester_id != enrollment.userID and not is_admin:
+        return make_response(jsonify({"error": "Forbidden"}), 403)
+
     if not request.get_json():
         abort(400, description="Not a JSON")
     

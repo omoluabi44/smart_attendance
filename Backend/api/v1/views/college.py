@@ -28,6 +28,7 @@ def get_universities_college(universities_id):
 
 
 @app_views.route('/college', methods=['POST'], strict_slashes=False)
+@jwt_required()
 def post_college():
     """
     Creates new college for a specific University.
@@ -52,6 +53,7 @@ def post_college():
 
 
 @app_views.route('/college/<college_id>', methods=['PUT'], strict_slashes=False)
+@jwt_required()
 def put_college_id(college_id):
     """
     Updates existing College.
@@ -72,6 +74,7 @@ def put_college_id(college_id):
 
 
 @app_views.route('/college/<college_id>', methods=['DELETE'], strict_slashes=False)
+@jwt_required()
 def delete_college(college_id):
     """
     Deletes College by its ID.

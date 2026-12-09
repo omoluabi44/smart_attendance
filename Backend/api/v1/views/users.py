@@ -81,11 +81,16 @@ def get_user_from_db(user_id):
 
 @app_views.route('/user/<user_id>', methods=["GET"], strict_slashes=False)
 @swag_from(join(dirname(__file__), 'documentation/user/get_user.yml'))
-# @jwt_required()
+@jwt_required()
 def get_user(user_id):
     """
     retrieve  specific  user object using id
     """
+    requester_id = get_jwt_identity()
+    requester = storage.get_id(User, requester_id)
+    if requester_id != user_id and (not requester or requester.role not in ('admin', 'lecturer')):
+        return make_response(jsonify({"error": "Forbidden"}), 403)
+
     user = get_user_from_db(user_id)
    
     if not user:
@@ -109,11 +114,17 @@ def get_user(user_id):
 
 @app_views.route('/user/<user_id>', methods=['PUT'], strict_slashes=False)
 @swag_from(join(dirname(__file__), 'documentation/user/put_user.yml'), methods=['PUT','OPTION'])
-# @jwt_required()
+@jwt_required()
 def update_user(user_id):
     """
     Updates an existing user.
     """
+    requester_id = get_jwt_identity()
+    requester = storage.get_id(User, requester_id)
+    is_admin = bool(requester and requester.role == 'admin')
+    if requester_id != user_id and not is_admin:
+        return make_response(jsonify({"error": "Forbidden"}), 403)
+
     user = storage.get_id(User, user_id)
 
     if not user:

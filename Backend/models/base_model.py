@@ -73,8 +73,9 @@ class BaseModel:
             del new_dict["_sa_instance_state"]
 
         if save_fs is None:
-            if "password" in new_dict:
-                del new_dict["password"]
+            for _sensitive in ("password", "verification_code", "password_reset_code"):
+                if _sensitive in new_dict:
+                    del new_dict[_sensitive]
 
         return new_dict
 

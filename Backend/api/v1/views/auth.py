@@ -20,6 +20,12 @@ from os import environ
 from os.path import join, dirname
 from datetime import datetime, timedelta
 from ..utils.auth import generate_verification_code, generate_password_code
+from api.v1.utils.rate_limit import rate_limit_exceeded, reset_rate_limit, _client_key
+from api.v1.utils.coursepass_identity import (
+    coursepass_identity_enabled,
+    delegated_login,
+    LECTURER_ROLES,
+)
 from sqlalchemy.exc import OperationalError
 import bcrypt
 
@@ -123,6 +129,12 @@ def login_user():
     """
         login  a  user
     """
+    if coursepass_identity_enabled():
+        return make_response(jsonify({
+            "error": "Password login is handled by CoursePass. Lecturers use "
+                     "/auth/lecturer/login; students sign in via the CoursePass app."
+        }), 410)
+
     if not request.get_json():
         abort(400, description="Not a JSON")
     if 'email' not in request.get_json():
@@ -133,7 +145,14 @@ def login_user():
     data = request.get_json()
     email = data["email"].replace(" ", "")
     password = data["password"].replace(" ", "")
-    
+
+    login_key = _client_key("login", email.lower())
+    blocked, retry_after = rate_limit_exceeded(login_key, limit=10, window_seconds=900)
+    if blocked:
+        resp = make_response(jsonify({"error": "Too many login attempts. Please try again later."}), 429)
+        resp.headers["Retry-After"] = str(retry_after)
+        return resp
+
     try:
         
         user = storage.get_email(User, email)
@@ -152,6 +171,7 @@ def login_user():
         return jsonify({"error": "Invalid email or passwords"}), 404
     if not user.is_verified:
         return jsonify({"error": "account not verified"}), 403
+    reset_rate_limit(login_key)
     access_token = create_access_token(identity=user.id)
     refresh_token = create_refresh_token(identity=user.id)
 
@@ -293,15 +313,23 @@ def verify():
     if user.is_verified:
         return make_response(jsonify({"error": "User already verified"}), 400)
 
+    verify_key = _client_key("verify", str(user_id))
+    blocked, retry_after = rate_limit_exceeded(verify_key, limit=6, window_seconds=600)
+    if blocked:
+        resp = make_response(jsonify({"error": "Too many attempts. Please try again later."}), 429)
+        resp.headers["Retry-After"] = str(retry_after)
+        return resp
+
+    if not user.code_expires_at or datetime.utcnow() > user.code_expires_at:
+        return make_response(jsonify({"error": "Verification code expired"}), 400)
+
     if user.verification_code != code:
  
         return make_response(jsonify({"error": "Invalid Verification code"}), 400)
     
-    if datetime.utcnow() > user.code_expires_at:
-        return make_response(jsonify({"error": "Verification code expired"}), 400)
     user.is_verified = True
     user.verification_code = None
-    
+    reset_rate_limit(verify_key)
     storage.save()
   
     return make_response(jsonify({"message":"Verification successful!"}), 200)
@@ -329,6 +357,14 @@ def change_password_request():
          abort(400, description="Missing email")
     data = request.get_json()
     email = data["email"]
+
+    req_key = _client_key("pwreset_req", email.lower())
+    blocked, retry_after = rate_limit_exceeded(req_key, limit=3, window_seconds=900)
+    if blocked:
+        resp = make_response(jsonify({"error": "Too many requests. Please try again later."}), 429)
+        resp.headers["Retry-After"] = str(retry_after)
+        return resp
+
     user = storage.get_email(User, email)
     if not user:
         return make_response(jsonify({"error": "User not found"}), 404)
@@ -363,29 +399,35 @@ def reset_password():
    
     code = data["code"]
     email = data["email"].replace(" ", "")
+    new_password = data["password"]
+    if len(new_password) < 8:
+        return make_response(jsonify({"error": "Password must be at least 8 characters"}), 400)
     user = storage.get_email(User, email)
 
     if not user:
         return jsonify({"error": "no user found"}), 404
-        
+
+    reset_key = _client_key("reset", email.lower())
+    blocked, retry_after = rate_limit_exceeded(reset_key, limit=6, window_seconds=600)
+    if blocked:
+        resp = make_response(jsonify({"error": "Too many attempts. Please try again later."}), 429)
+        resp.headers["Retry-After"] = str(retry_after)
+        return resp
+
     local_provider = next((p for p in user.providers), None)
     
     if not local_provider:
         return jsonify({"error": "No provider for this user"}), 404
     
-
-    
-    if not user:
-        return make_response(jsonify({"error":"user not found!"}), 404)
-    if datetime.utcnow() > user.code_expires_at:
-        return make_response(jsonify({"error": "Verification code expired"}), 400)
-    if user.password_reset_code != code:
+    if not user.password_reset_code or user.password_reset_code != code:
          return make_response(jsonify({"error": "Invalid Verification code"}), 400)
-    
-    
+    if not user.code_expires_at or datetime.utcnow() > user.code_expires_at:
+        return make_response(jsonify({"error": "Verification code expired"}), 400)
+
     user.password_reset_code = None
     user.must_change_password = False
-    hashed_password = _hash_password(data["password"])
+    reset_rate_limit(reset_key)
+    hashed_password = _hash_password(new_password)
     print("before ",local_provider.password)
     local_provider.password = hashed_password  
     print("after ",local_provider.password)
@@ -397,3 +439,89 @@ def _hash_password(password: str) -> str:
     salt = bcrypt.gensalt(rounds=12)  # Increased rounds for security
     hashed = bcrypt.hashpw(password.encode('utf-8'), salt)
     return hashed.decode('utf-8')
+
+
+@app_views.route('/auth/lecturer/login', methods=["POST"], strict_slashes=False)
+def lecturer_login():
+    """
+    Lecturer login surface.
+
+    The product is CoursePass; FacePass is the lecturer-facing surface. When
+    CoursePass identity mode is enabled, credentials are verified by CoursePass
+    (FacePass never stores passwords) and only lecturer/admin identities are
+    allowed through. Students must sign in via the CoursePass student app.
+
+    When identity mode is 'local' this falls back to the legacy local login but
+    still enforces the lecturer/admin role, so the surface is safe in both modes.
+    """
+    if not request.get_json():
+        abort(400, description="Not a JSON")
+    data = request.get_json()
+    email = (data.get("email") or "").replace(" ", "")
+    password = data.get("password") or ""
+    if not email or not password:
+        abort(400, description="Missing email or password")
+
+    login_key = _client_key("lecturer_login", email.lower())
+    blocked, retry_after = rate_limit_exceeded(login_key, limit=10, window_seconds=900)
+    if blocked:
+        resp = make_response(jsonify({"error": "Too many login attempts. Please try again later."}), 429)
+        resp.headers["Retry-After"] = str(retry_after)
+        return resp
+
+    if coursepass_identity_enabled():
+        status, body = delegated_login(email, password)
+        if status != 200:
+            return make_response(
+                jsonify(body or {"error": "Invalid email or password"}),
+                status if status in (400, 401, 403, 404, 429) else 401,
+            )
+
+        role = str((body.get("user") or {}).get("role") or
+                   (body.get("tokens") or {}).get("role") or "").lower()
+        if not role:
+            # Derive from an id_token/access_token if the API returned one.
+            token = (body.get("tokens") or {}).get("access")
+            if token:
+                try:
+                    from flask_jwt_extended import decode_token
+                    role = str((decode_token(token) or {}).get("role") or "").lower()
+                except Exception:
+                    role = ""
+        if role not in LECTURER_ROLES:
+            return make_response(jsonify({
+                "error": "This portal is for lecturers. Students sign in via CoursePass."
+            }), 403)
+
+        reset_rate_limit(login_key)
+        return make_response(jsonify(body), 200)
+
+    # ── Local fallback (migration mode): legacy login, lecturer-only ──
+    user = storage.get_email(User, email)
+    if not user:
+        return make_response(jsonify({"error": "Invalid email or password"}), 404)
+    auth_prov = ses.query(AuthProvider).filter_by(userID=user.id).first()
+    if not auth_prov or not auth_prov.check_password(password):
+        return make_response(jsonify({"error": "Invalid email or password"}), 404)
+    if (user.role or "student") not in LECTURER_ROLES:
+        return make_response(jsonify({
+            "error": "This portal is for lecturers. Students sign in via CoursePass."
+        }), 403)
+    if not user.is_verified:
+        return make_response(jsonify({"error": "account not verified"}), 403)
+
+    reset_rate_limit(login_key)
+    access_token = create_access_token(identity=user.id, additional_claims={"role": user.role})
+    refresh_token = create_refresh_token(identity=user.id, additional_claims={"role": user.role})
+    return make_response(jsonify({
+        "tokens": {"access": access_token, "refresh_token_cookie": refresh_token},
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "matric": user.matric,
+            "role": user.role or "lecturer",
+            "name": user.name,
+            "profile_url": user.profile.profile_image if user.profile else "default_url_here",
+        },
+    }), 200)
+

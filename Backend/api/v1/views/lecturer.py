@@ -13,7 +13,7 @@ from models import storage
 from api.v1.views import app_views
 from flask import jsonify, make_response, request, send_file
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from api.v1.utils.roles import role_required
+from api.v1.utils.roles import role_required, session_access_required
 from api.v1.utils.webhook_dispatcher import (
     fetch_coursepass_api,
     dispatch_course_config_webhook,
@@ -311,6 +311,7 @@ def add_co_lecturer(session_id):
 @app_views.route('/lecturer/sessions/<session_id>/co-lecturers', methods=["GET"], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer', 'admin')
+@session_access_required
 def list_co_lecturers(session_id):
     """List all lecturers assigned to a session."""
     session_obj = storage.get_id(Sessions, session_id)
@@ -371,6 +372,7 @@ def lecturer_sessions():
 @app_views.route('/lecturer/sessions/<session_id>/dashboard', methods=["GET"], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer', 'admin')
+@session_access_required
 def session_dashboard(session_id):
     """
     Returns aggregate analytics for a session:
@@ -508,6 +510,7 @@ def session_dashboard(session_id):
 @app_views.route('/lecturer/sessions/<session_id>/history', methods=["GET"], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer', 'admin')
+@session_access_required
 def session_attendance_history(session_id):
     """
     Returns all attendance log entries for a session, grouped by date.
@@ -555,6 +558,7 @@ def session_attendance_history(session_id):
 @app_views.route('/lecturer/sessions/<session_id>/export-date/<date_str>', methods=["GET"], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer', 'admin')
+@session_access_required
 def export_date_attendance(session_id, date_str):
     """Export attendance records for a specific date as Excel."""
     session_obj = storage.get_id(Sessions, session_id)
@@ -637,6 +641,7 @@ def export_date_attendance(session_id, date_str):
 @app_views.route('/lecturer/sessions/<session_id>/attendance-log/<log_id>', methods=["PUT"], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer', 'admin')
+@session_access_required
 def manual_override(session_id, log_id):
     """
     Allow lecturer to manually change a student's attendance status.
@@ -673,6 +678,7 @@ def manual_override(session_id, log_id):
 @app_views.route('/lecturer/sessions/<session_id>/export', methods=["GET"], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer', 'admin')
+@session_access_required
 def export_session_attendance(session_id):
     """Generate and download an Excel attendance report for a session."""
     session_obj = storage.get_id(Sessions, session_id)
@@ -755,6 +761,7 @@ def export_session_attendance(session_id):
 @app_views.route('/lecturer/sessions/<session_id>', methods=["PUT"], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer', 'admin')
+@session_access_required
 def update_session(session_id):
     """
     Update session settings (e.g., total_expected_classes).
@@ -794,6 +801,7 @@ def update_session(session_id):
 @app_views.route('/lecturer/sessions/<session_id>/timetable', methods=["GET", "PUT", "POST"], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer', 'admin')
+@session_access_required
 def session_timetable(session_id):
     """
     GET: Return the configured weekly lecture timetable for this session.
@@ -896,6 +904,7 @@ def session_timetable(session_id):
 @app_views.route('/lecturer/sessions/<session_id>/notify', methods=["POST"], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer', 'admin')
+@session_access_required
 def push_lecture_update_notification(session_id):
     """
     Allow lecturer to push an immediate notification about a lecture update
@@ -983,6 +992,8 @@ from models.quiz import Quiz, QuizResult
 
 @app_views.route('/lecturer/sessions/<session_id>/export-csv', methods=['GET'], strict_slashes=False)
 @jwt_required()
+@role_required('lecturer', 'admin')
+@session_access_required
 def export_csv(session_id):
     session_obj = storage.get_id(Sessions, session_id)
     if not session_obj:
@@ -1038,6 +1049,8 @@ def export_csv(session_id):
 
 @app_views.route('/lecturer/sessions/<session_id>/student-audit/<student_id>', methods=['GET'], strict_slashes=False)
 @jwt_required()
+@role_required('lecturer', 'admin')
+@session_access_required
 def student_audit(session_id, student_id):
     # Fetch chronological history and quiz results for a specific student...
     return jsonify({"student_id": student_id, "history": [], "quizzes": []}), 200

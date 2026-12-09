@@ -11,12 +11,14 @@ from flask_mail import Mail, Message
 from os import environ
 from datetime import datetime, timedelta
 from flask_jwt_extended import jwt_required
+from api.v1.utils.roles import role_required
 from os.path import join, dirname
 
 
 @app_views.route('/session', methods=["POST"], strict_slashes=False)
 @swag_from(join(dirname(__file__), 'documentation/university/post_uni.yml'))
-
+@jwt_required()
+@role_required('lecturer', 'admin')
 def post_session():
     """
        regester university for student

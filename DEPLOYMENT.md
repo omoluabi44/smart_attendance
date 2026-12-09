@@ -57,7 +57,7 @@ In your GitHub repository, navigate to **Settings -> Secrets and variables -> Ac
 
 | Secret Name | Value / Description |
 | :--- | :--- |
-| `EC2_IP` | `52.20.35.122` (Elastic IP from Terraform) |
+| `EC2_IP` | Your Elastic IP from Terraform output (`ec2_public_ip`) |
 | `EC2_SSH_KEY` | Full contents of your private SSH key (`~/.ssh/facepass_deploy`) |
 | `EC2_USERNAME` | `ubuntu` (optional, defaults to `ubuntu`) |
 | `ENV_FILE` (or `BACKEND_ENV_FILE`) | **The entire contents of your `.env.prod` file pasted as a single secret!** |
@@ -75,30 +75,30 @@ In your GitHub repository, navigate to **Settings -> Secrets and variables -> Ac
 ```dotenv
 BDYM_TYPE_STORAGE=db
 BDYM_ENV=production
-BDYM_MYSQL_HOST=coursepass-db.cozkwemkcreu.us-east-1.rds.amazonaws.com
-BDYM_MYSQL_USER=admin
-BDYM_MYSQL_PWD=Mr_engineer44
+BDYM_MYSQL_HOST=<your-rds-endpoint>.us-east-1.rds.amazonaws.com
+BDYM_MYSQL_USER=facepass_admin
+BDYM_MYSQL_PWD=<strong-random-db-password>
 BDYM_MYSQL_DB=facepass_db
 
-SECRET_KEY=6d4f5cc023d5568358d53b919042333e399e22c866e9335c73cdbdac0a4febec
-JWT_SECRET_KEY=a66e245e2e841ab144c91626fbd6f31b967e3d802abc7a0fbf96c6e084acab64
+SECRET_KEY=<64-hex-random>
+JWT_SECRET_KEY=<64-hex-random>
 CORS_ORIGINS=https://facepass.coursepass.app,https://coursepass.app,https://www.coursepass.app
 
 AWS_DEFAULT_REGION=us-east-1
-AWS_S3_BUCKET_NAME=facepass-files-223784796667
+AWS_S3_BUCKET_NAME=<your-s3-bucket-name>
 AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
 
-COURSEPASS_WEBHOOK_URL=https://coursepass.app/api/v1/integrations/facepass/attendance-webhook
-COURSEPASS_SERVICE_SECRET=acb930c42a0aa6de20afd5ac870471b4ef77f613a7b32990
+COURSEPASS_WEBHOOK_URL=https://api.coursepass.app/api/v1/facepass/webhooks/attendance/
+COURSEPASS_SERVICE_SECRET=<strong-random-shared-secret>
 
 MAIL_SERVER=smtp.gmail.com
 MAIL_PORT=587
 MAIL_USE_TLS=True
 MAIL_USE_SSL=False
-MAIL_USERNAME=
-MAIL_PASSWORD=
-MAIL_DEFAULT_SENDER=
+MAIL_USERNAME=<smtp-username>
+MAIL_PASSWORD=<smtp-app-password>
+MAIL_DEFAULT_SENDER=<sender@example.com>
 
 NEXT_PUBLIC_API_URL=https://facepass.coursepass.app/api/v1/
 ```

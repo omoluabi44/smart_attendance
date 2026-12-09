@@ -1,9 +1,21 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { API_URL } from "./apiSlice";
+import type { UserState } from "@/lib/features/user/userSlice";
 
 export const authApi = createApi({
   reducerPath: "authApi",
-  baseQuery: fetchBaseQuery({ baseUrl: API_URL, credentials: "include" }),
+  baseQuery: fetchBaseQuery({
+    baseUrl: API_URL,
+    credentials: "include",
+    prepareHeaders: (headers, { getState }) => {
+      const state = getState() as { user: UserState };
+      const token = state.user?.token;
+      if (token && !headers.has("authorization")) {
+        headers.set("authorization", `Bearer ${token}`);
+      }
+      return headers;
+    },
+  }),
   endpoints: (builder) => ({
     logins: builder.mutation({
       query: (credentials: { email: string; password: string }) => ({

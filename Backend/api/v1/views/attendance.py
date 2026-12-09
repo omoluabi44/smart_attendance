@@ -22,7 +22,7 @@ from models import storage
 from api.v1.views import app_views
 from flask import abort, jsonify, make_response, request, send_file
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from api.v1.utils.roles import role_required
+from api.v1.utils.roles import role_required, session_access_required, user_can_access_session
 from flasgger.utils import swag_from
 from os.path import join, dirname
 from datetime import datetime, timedelta
@@ -39,6 +39,25 @@ s3_client = get_s3_client()
 BUCKET_NAME = os.getenv('AWS_S3_BUCKET_NAME', 'facepass-file')
 
 ses = storage._DBStorage__session
+
+_ALLOWED_IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.webp', '.heic'}
+_ALLOWED_VIDEO_EXTS = {'.mp4', '.mov', '.m4v', '.avi', '.webm', '.mkv'}
+
+
+def _allowed_upload_ext(file_name: str, file_type: str) -> str:
+    """Return a safe lowercase extension for the given upload, or '' if invalid."""
+    ext = os.path.splitext(str(file_name or ''))[1].lower()
+    if str(file_type or '').startswith('video'):
+        return ext if ext in _ALLOWED_VIDEO_EXTS else ''
+    return ext if ext in _ALLOWED_IMAGE_EXTS else ''
+
+
+def _s3_key_belongs_to_session(s3_key, session_id) -> bool:
+    """Ensure an S3 object key was generated for this session (prevents cross-session reads)."""
+    if not isinstance(s3_key, str) or not s3_key.strip():
+        return False
+    return s3_key.startswith(f"attendance_images/{session_id}/") or \
+        s3_key.startswith(f"attendance_videos/{session_id}/")
 
 
 def _user_session_collection_ids(user_id):
@@ -81,6 +100,11 @@ def generate_presigned_url(session_id):
         folder = "attendance_videos"
     else:
         folder = "attendance_images"
+
+    if not _allowed_upload_ext(file_name, file_type):
+        return make_response(jsonify({
+            "error": "Unsupported file type for " + folder
+        }), 400)
 
     s3_key = f"{folder}/{session_id}/{uuid.uuid4().hex}{ext}"
 
@@ -133,6 +157,9 @@ def upload_attendance_video(session_id):
 
     s3_key = data['s3_key']
 
+    if not _s3_key_belongs_to_session(s3_key, session_id):
+        return make_response(jsonify({"error": "Invalid s3_key for this session"}), 400)
+
     try:
         collection_id = ensure_session_collection(session_id)
         response = rekognition.start_face_search(
@@ -162,6 +189,7 @@ def upload_attendance_video(session_id):
                  methods=['GET'], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer', 'admin')
+@session_access_required
 def check_video_attendance_status(session_id, job_id):
     """
     Poll the status of a video attendance job.
@@ -275,6 +303,9 @@ def take_attendance_image(session_id):
 
     s3_key = data['s3_key']
 
+    if not _s3_key_belongs_to_session(s3_key, session_id):
+        return make_response(jsonify({"error": "Invalid s3_key for this session"}), 400)
+
     try:
         # Enqueue background task
         task = process_attendance_image_task.delay(session_id, lecturer_id, s3_key)
@@ -314,6 +345,9 @@ def post_attendance():
     if not session_obj:
         return make_response(jsonify({"error": "Session not found"}), 404)
 
+    if not user_can_access_session(get_jwt_identity(), data["session_id"]):
+        return make_response(jsonify({"error": "You are not assigned to this session"}), 403)
+
     # Validate user exists
     user = storage.get_id(User, data["user_id"])
     if not user:
@@ -352,7 +386,8 @@ def post_attendance():
 # ─── Face Registration ────────────────────────────────────────────────────────
 
 @app_views.route('/register-face', methods=["POST"], strict_slashes=False)
-# @jwt_required()
+@jwt_required()
+@role_required('lecturer', 'admin')
 def register_face():
     """Register a single face image for a user in the Rekognition collection."""
     file = request.files.get('image')
@@ -363,8 +398,8 @@ def register_face():
     if not user_id:
         return make_response(jsonify({"error": "No user_id provided"}), 400)
 
-    # Validate user exists in database
     user_id = user_id.strip()
+    # Validate user exists in database
     user = storage.get_id(User, user_id)
     if not user:
         return make_response(jsonify({"error": "User not found in database"}), 404)
@@ -401,7 +436,8 @@ def register_face():
 
 
 @app_views.route('/register-faces', methods=["POST"], strict_slashes=False)
-# @jwt_required()
+@jwt_required()
+@role_required('lecturer', 'admin')
 def register_faces():
     """Register multiple face images for a user (better accuracy)."""
     files = request.files.getlist('images')
@@ -412,8 +448,8 @@ def register_faces():
     if not user_id:
         return make_response(jsonify({"error": "No user_id provided"}), 400)
 
-    # Validate user exists
     user_id = user_id.strip()
+    # Validate user exists
     user = storage.get_id(User, user_id)
     if not user:
         return make_response(jsonify({"error": "User not found in database"}), 404)
@@ -588,6 +624,8 @@ def export_attendance():
 
     session_id = data.get("session_id")
     session_obj = storage.get_id(Sessions, session_id) if session_id else None
+    if session_id and not user_can_access_session(get_jwt_identity(), session_id):
+        return make_response(jsonify({"error": "You are not assigned to this session"}), 403)
     course = ses.query(Courses).filter_by(courseID=session_obj.courseID).first() if session_obj else None
 
     session_info = {
@@ -680,24 +718,23 @@ def update_student_record(all_results, session_id, lecturer_id=None):
         if not user:
             continue
 
-        # ── PRODUCTION: Per-day deduplication (uncomment for 24hr logic) ──
-        # today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-        # existing_log = ses.query(AttendanceLog).filter(
-        #     AttendanceLog.session_id == session_id,
-        #     AttendanceLog.user_id == user_id,
-        #     AttendanceLog.date >= today_start
-        # ).first()
-        #
-        # if existing_log:
-        #     skipped_count += 1
-        #     skipped_users.append({
-        #         "user_id": user_id,
-        #         "name": user.name,
-        #         "reason": "Already recorded today"
-        #     })
-        #     continue
+        # ── Per-day deduplication: at most one 'present' log per student per day ──
+        today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        existing_log = ses.query(AttendanceLog).filter(
+            AttendanceLog.session_id == session_id,
+            AttendanceLog.user_id == user_id,
+            AttendanceLog.date >= today_start
+        ).first()
 
-        # ── DEMO MODE: Every upload creates a new attendance record ──
+        if existing_log:
+            skipped_count += 1
+            skipped_users.append({
+                "user_id": user_id,
+                "name": user.name,
+                "reason": "Already recorded today"
+            })
+            continue
+
         log = AttendanceLog(
             session_id=session_id,
             user_id=user_id,
@@ -870,6 +907,7 @@ def export_attendance_to_excel(grouped_users, session_info=None):
                  methods=['GET'], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer', 'admin')
+@session_access_required
 def check_image_attendance_status(session_id, job_id):
     """
     Poll the status of an image attendance job.

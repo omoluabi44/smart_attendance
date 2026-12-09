@@ -28,6 +28,7 @@ def get_college_department(college_id):
 
 
 @app_views.route('/department', methods=['POST'], strict_slashes=False)
+@jwt_required()
 def post_department():
     """
     Creates new department for a specific College.
@@ -52,6 +53,7 @@ def post_department():
 
 
 @app_views.route('/department/<department_id>', methods=['PUT'], strict_slashes=False)
+@jwt_required()
 def put_department_id(department_id):
     """
     Updates existing department.
@@ -72,6 +74,7 @@ def put_department_id(department_id):
 
 
 @app_views.route('/department/<department_id>', methods=['DELETE'], strict_slashes=False)
+@jwt_required()
 def delete_department(department_id):
     """
     Deletes Department by its ID.

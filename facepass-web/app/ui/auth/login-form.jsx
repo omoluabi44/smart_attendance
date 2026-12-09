@@ -47,7 +47,6 @@ export default function LoginForm() {
         })
       );
 
-      localStorage.setItem("accessToken", response.tokens.access);
       Cookies.set("refresh_token_cookies", response.tokens.refresh_token_cookie, {
         expires: 7,
         secure: true,

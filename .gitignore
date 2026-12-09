@@ -1,6 +1,9 @@
 .env
 .env.*
 !.env.prod.example
+# Sentry build-plugin token must never be committed (was previously tracked)
+.env.sentry-build-plugin
+sentry.properties
 alembic
 certbot
 node_modules

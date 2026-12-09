@@ -50,6 +50,21 @@ app.secret_key = environ.get("SECRET_KEY")
 oauth.init_app(app)
 jwt = JWTManager(app)
 
+# ── CoursePass identity integration ─────────────────────────────────────────
+# When FACEPASS_IDENTITY_MODE=coursepass, FacePass verifies CoursePass-issued
+# RS256 JWTs instead of its own tokens (see utils/coursepass_identity.py).
+try:
+    from api.v1.utils.coursepass_identity import (
+        coursepass_identity_enabled,
+        configure_coursepass_jwt,
+    )
+    if coursepass_identity_enabled():
+        configure_coursepass_jwt(app, jwt)
+except Exception as _identity_err:  # pragma: no cover - defensive
+    logging.getLogger(__name__).warning(
+        "Could not configure CoursePass identity integration: %s", _identity_err
+    )
+
 @jwt.unauthorized_loader
 def unauthorized_callback(reason):
     return jsonify({"msg": reason}), 401

@@ -3,7 +3,7 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 from models import storage
 from models.course_material import CourseMaterial
 from api.v1.views import app_views
-from api.v1.utils.roles import role_required
+from api.v1.utils.roles import role_required, session_access_required
 from api.v1.utils.webhook_dispatcher import dispatch_material_webhook
 from models.session import Sessions
 
@@ -27,6 +27,7 @@ def get_materials(session_id):
 @app_views.route('/lecturer/sessions/<session_id>/materials', methods=['POST'], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer')
+@session_access_required
 def add_material(session_id):
     """Add a new course material."""
     data = request.get_json()
@@ -54,6 +55,7 @@ def add_material(session_id):
 @app_views.route('/lecturer/sessions/<session_id>/materials/<material_id>', methods=['DELETE'], strict_slashes=False)
 @jwt_required()
 @role_required('lecturer')
+@session_access_required
 def delete_material(session_id, material_id):
     """Delete a course material."""
     material = storage.get_id(CourseMaterial, material_id)

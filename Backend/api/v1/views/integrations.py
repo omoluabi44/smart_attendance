@@ -11,14 +11,16 @@ from api.v1.utils.rekognition_utils import (
     get_s3_client,
 )
 from api.v1.utils.webhook_dispatcher import fetch_coursepass_api, invalidate_coursepass_cache
+from api.v1.utils.coursepass_identity import coursepass_identity_enabled
 from api.v1.views import app_views
+import hmac
 import logging
 import os
 import re
 
 logger = logging.getLogger(__name__)
 
-SERVICE_SECRET = os.getenv('COURSEPASS_SERVICE_SECRET', 'facepass_coursepass_secret')
+SERVICE_SECRET = (os.getenv('COURSEPASS_SERVICE_SECRET') or '').strip()
 FACEPASS_S2S_API_KEY = os.getenv('FACEPASS_S2S_API_KEY', '').strip()
 
 
@@ -32,15 +34,20 @@ def _is_authorized_s2s_request() -> bool:
     auth_header = request.headers.get('Authorization', '').strip()
     bearer_key = auth_header[7:].strip() if auth_header.lower().startswith('bearer ') else ''
 
-    allowed_keys = {k for k in (SERVICE_SECRET, FACEPASS_S2S_API_KEY) if k}
+    # Fail closed: no configured secret means no inbound S2S access at all.
+    allowed_keys = [k for k in (SERVICE_SECRET, FACEPASS_S2S_API_KEY) if k]
     if not allowed_keys:
-        return True
-    if header_key in allowed_keys or bearer_key in allowed_keys:
-        return True
-    # Also allow if FACEPASS_S2S_API_KEY is not explicitly set on FacePass but CoursePass sends its key
-    if not FACEPASS_S2S_API_KEY and (header_key or bearer_key):
-        return True
-    return False
+        return False
+
+    provided = [k for k in (header_key, bearer_key) if k]
+    if not provided:
+        return False
+
+    return any(
+        hmac.compare_digest(secret, candidate)
+        for secret in allowed_keys
+        for candidate in provided
+    )
 
 
 def _normalize_course_code(code: str) -> str:
@@ -234,6 +241,10 @@ def _sync_student_and_sessions(data: dict, index_faces: bool = True, force_refre
     college_name = (data.get('college') or '').strip()
     level_int = _parse_level_int(data.get('level'))
 
+    # In unified (CoursePass) identity mode FacePass stores only a thin reference
+    # record and never mirrors/overwrites CoursePass profile data.
+    unified_identity = coursepass_identity_enabled()
+
     # Upsert student User record so Session Control Room roster displays their latest name, matric, department, and level
     try:
         user_obj = storage.get_id(User, student_id)
@@ -241,27 +252,40 @@ def _sync_student_and_sessions(data: dict, index_faces: bool = True, force_refre
             existing_by_email = ses.query(User).filter_by(email=email).first()
             if existing_by_email and existing_by_email.id != student_id:
                 email = f"{student_id[:16]}.{email}"[:128]
-            uni_obj = University(
-                university=(university_name or 'University')[:128],
-                College=(college_name or department or 'College')[:128],
-                department=(department or 'N/A')[:128],
-                level=level_int or 100,
-            )
-            storage.new(uni_obj)
-            storage.save()
+            if unified_identity:
+                # Reference-only: snapshot name/matric once, own no University row.
+                user_obj = User(
+                    id=student_id,
+                    name=(student_name or 'Student')[:128],
+                    email=email[:128],
+                    matric=matric_number[:20] if matric_number else None,
+                    role='student',
+                    is_verified=True,
+                )
+                storage.new(user_obj)
+                storage.save()
+            else:
+                uni_obj = University(
+                    university=(university_name or 'University')[:128],
+                    College=(college_name or department or 'College')[:128],
+                    department=(department or 'N/A')[:128],
+                    level=level_int or 100,
+                )
+                storage.new(uni_obj)
+                storage.save()
 
-            user_obj = User(
-                id=student_id,
-                name=(student_name or 'Student')[:128],
-                email=email[:128],
-                matric=matric_number[:20] if matric_number else None,
-                universityID=uni_obj.id,
-                role='student',
-                is_verified=True,
-            )
-            storage.new(user_obj)
-            storage.save()
-        else:
+                user_obj = User(
+                    id=student_id,
+                    name=(student_name or 'Student')[:128],
+                    email=email[:128],
+                    matric=matric_number[:20] if matric_number else None,
+                    universityID=uni_obj.id,
+                    role='student',
+                    is_verified=True,
+                )
+                storage.new(user_obj)
+                storage.save()
+        elif not unified_identity:
             if student_name and student_name != 'Student':
                 user_obj.name = student_name[:128]
             if matric_number:
@@ -370,6 +394,7 @@ def sync_session_enrollments_from_coursepass(session_obj) -> int:
     course_code = str(session_obj.courseID).strip()
     encoded_code = urllib.parse.quote(course_code)
     synced_count = 0
+    unified_identity = coursepass_identity_enabled()
 
     try:
         remote_enrollments = fetch_coursepass_api(f"/api/v1/enrollment/course/{encoded_code}", use_cache=False)
@@ -391,17 +416,28 @@ def sync_session_enrollments_from_coursepass(session_obj) -> int:
                 payload['session_id'] = session_obj.id
                 payload['course_code'] = course_code
 
+                local_user = storage.get_id(User, uid)
+                is_new_enrollment = uid not in existing_by_uid or local_user is None
+
+                if unified_identity:
+                    # Reference mode: never mirror profile data. Only ensure the
+                    # thin reference row + enrollment link exist for new students.
+                    if is_new_enrollment:
+                        _sync_student_and_sessions(
+                            payload,
+                            index_faces=bool(payload.get('face_image_s3_key')),
+                        )
+                        synced_count += 1
+                    continue
+
                 # Fetch latest user profile from CoursePass (30s TTL cache keeps polling fast while catching profile edits)
-                remote_u = fetch_coursepass_api(f"/api/v1/user/{uid}", cache_ttl=30)
+                remote_u = fetch_coursepass_api(f"/api/v1/user/{urllib.parse.quote(uid)}", cache_ttl=30)
                 if isinstance(remote_u, dict) and (remote_u.get('id') or remote_u.get('profile') or remote_u.get('university')):
                     # Prefer fresh remote_u fields when reconciling profile edits
                     fresh_fields = _merge_remote_user_fields({}, remote_u)
                     for k, v in fresh_fields.items():
                         if v:
                             payload[k] = v
-
-                local_user = storage.get_id(User, uid)
-                is_new_enrollment = uid not in existing_by_uid or local_user is None
 
                 # Detect if student changed name, matric, department, or level on CoursePass
                 profile_changed = False
@@ -431,12 +467,16 @@ def sync_session_enrollments_from_coursepass(session_obj) -> int:
                     )
                     synced_count += 1
 
-            # Remove any student from SessionEnrollment who de-enrolled on CoursePass
+            # Remove any student from SessionEnrollment who de-enrolled on CoursePass.
+            # Guard: only reconcile deletions against a non-empty authoritative
+            # list, so a transient empty/partial CoursePass response can never
+            # wipe the local roster.
             removed = False
-            for uid, row in existing_by_uid.items():
-                if uid not in remote_user_ids:
-                    ses.delete(row)
-                    removed = True
+            if remote_user_ids:
+                for uid, row in existing_by_uid.items():
+                    if uid not in remote_user_ids:
+                        ses.delete(row)
+                        removed = True
             if removed:
                 storage.save()
     except Exception as exc:
@@ -471,11 +511,7 @@ def sync_coursepass_roster():
 def sync_coursepass_enrollment():
     """Inbound S2S or client-assisted endpoint called when a student enrolls or registers biometrics on CoursePass."""
     data = request.get_json(silent=True) or {}
-    has_direct_student_course = bool(
-        (data.get('student_id') or data.get('userID'))
-        and (data.get('course_code') or data.get('courseID') or data.get('session_id'))
-    )
-    if not _is_authorized_s2s_request() and not has_direct_student_course:
+    if not _is_authorized_s2s_request():
         return make_response(jsonify({"error": "Unauthorized service request"}), 401)
 
     if not (data.get('student_id') or data.get('userID')):
@@ -495,6 +531,9 @@ def sync_coursepass_enrollment():
 @app_views.route('/coursepass/enrollments/unsync', methods=['POST'], strict_slashes=False)
 def unsync_coursepass_enrollment():
     """Inbound endpoint called when a student de-enrolls from a course on CoursePass."""
+    if not _is_authorized_s2s_request():
+        return make_response(jsonify({"error": "Unauthorized service request"}), 401)
+
     data = request.get_json(silent=True) or {}
     student_id = str(data.get('student_id') or data.get('userID') or '').strip()
     course_code = str(data.get('course_code') or data.get('courseID') or '').strip()
@@ -538,11 +577,7 @@ def sync_coursepass_user_profile():
     if not student_id:
         return make_response(jsonify({"error": "Missing required field: student_id"}), 400)
 
-    if not _is_authorized_s2s_request() and not bool(
-        data.get('student_name') or data.get('name') or data.get('matric_number')
-        or data.get('matric') or data.get('department') or data.get('level')
-        or data.get('face_image_s3_key') or data.get('profile') or data.get('university')
-    ):
+    if not _is_authorized_s2s_request():
         return make_response(jsonify({"error": "Unauthorized service request"}), 401)
 
     invalidate_coursepass_cache(f"/api/v1/user/{student_id}")

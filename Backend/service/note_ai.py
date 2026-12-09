@@ -105,7 +105,7 @@ def ai(file_name):
         required=["outline", "concept", "quize"],
     )
 
-    genai.configure(api_key="AIzaSyB4EDVq8yXPxwRcIe8Ozqg5rdPXYi4gdCU")
+    genai.configure(api_key=os.getenv("GEMINI_API_KEY", ""))
     file = genai.upload_file(file_name)
     if not file:
         return("file not found")  
