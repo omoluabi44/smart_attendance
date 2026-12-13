@@ -141,12 +141,9 @@ export default function LoginForm() {
                 >
                   Password
                 </label>
-                <Link
-                  href="/enterEmail"
-                  className="text-xs font-medium text-blue-500 hover:text-blue-600"
-                >
-                  Reset password?
-                </Link>
+                <span className="text-xs font-medium text-slate-400">
+                  Ask your admin to reset
+                </span>
               </div>
               <div className="relative">
                 <LockClosedIcon className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
