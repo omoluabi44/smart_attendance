@@ -34,7 +34,7 @@ export default function FacePassLanding() {
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-20 flex items-center justify-between gap-2">
           <Link href="/" className="focus:outline-none shrink-0">
-            <CoursePassLogo theme="light" size="sm" />
+            <CoursePassLogo href={null} />
           </Link>
 
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
@@ -257,7 +257,7 @@ export default function FacePassLanding() {
 
       <footer className="border-t border-slate-200/80 bg-white py-8 px-4 sm:px-6 lg:px-10">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <CoursePassLogo theme="light" size="sm" />
+          <CoursePassLogo href={null} />
           <p className={`${inter.className} text-xs text-slate-500`}>
             FacePass is a CoursePass product.
           </p>

@@ -290,17 +290,17 @@ export default function LecturerDashboard() {
             </div>
           </div>
 
-          <div className="bg-obsidian-950 text-white rounded-2xl p-3.5 sm:p-5 border border-obsidian-700 shadow-sm flex flex-col justify-between relative overflow-hidden">
-            <div className="absolute inset-0 bg-vision-grid-dark opacity-30 pointer-events-none" />
-            <div className="relative z-10 flex items-center justify-between text-[10px] sm:text-[11px] font-sans text-blue-400 uppercase gap-1">
+          <div className="bg-blue-500 text-white rounded-2xl p-3.5 sm:p-5 border border-blue-600 shadow-sm flex flex-col justify-between relative overflow-hidden">
+            <div className="absolute inset-0 bg-vision-grid-dark opacity-20 pointer-events-none" />
+            <div className="relative z-10 flex items-center justify-between text-[10px] sm:text-[11px] font-sans text-white/80 uppercase gap-1">
               <span className="truncate">ACTIVE COURSES</span>
-              <ScanFace className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-400 shrink-0" />
+              <ScanFace className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white shrink-0" />
             </div>
             <div className="relative z-10 mt-3 sm:mt-4 flex flex-wrap items-baseline justify-between gap-1">
               <span className="text-2xl sm:text-3xl font-bold font-sans tracking-tight text-white">
                 {sessions.length}
               </span>
-              <span className="text-[10px] font-sans text-blue-300 bg-blue-500/15 border border-blue-400/30 px-1.5 sm:px-2 py-0.5 rounded">
+              <span className="text-[10px] font-sans text-white bg-white/15 border border-white/40 px-1.5 sm:px-2 py-0.5 rounded">
                 ACTIVE
               </span>
             </div>

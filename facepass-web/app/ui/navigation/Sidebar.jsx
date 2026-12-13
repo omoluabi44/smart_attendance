@@ -69,7 +69,7 @@ export default function Sidebar({
             onClick={() => setIsOpen(false)}
             className="focus:outline-none flex items-center gap-2"
           >
-            <CPLogo theme="light" size="sm" />
+            <CPLogo href={null} />
           </Link>
 
           {/* Mobile close button */}

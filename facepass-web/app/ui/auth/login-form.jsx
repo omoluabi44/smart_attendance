@@ -98,7 +98,7 @@ export default function LoginForm() {
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-8 md:p-10">
           {/* Logo */}
           <div className="mb-5 sm:mb-6">
-            <CPLogo theme="light" size="sm" />
+            <CPLogo href={null} />
           </div>
 
           {/* Header */}

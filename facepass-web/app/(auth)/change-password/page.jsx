@@ -114,7 +114,7 @@ export default function ForceChangePasswordPage() {
         {/* Main Card */}
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-8">
           <div className="mb-5 flex items-center justify-between">
-            <CPLogo theme="light" size="sm" />
+            <CPLogo href={null} />
             <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200/80 flex items-center justify-center text-blue-600">
               <KeyRound className="w-4 h-4" />
             </div>

@@ -1,59 +1,50 @@
+// Copied verbatim from coursepass-web/app/ui/CPLogo.tsx so the lecturer portal
+// renders the same lockup as coursepass.app. Keep this file in sync with the
+// CoursePass web project rather than editing it here.
 import React from 'react';
+import Link from 'next/link';
 import Image from 'next/image';
-import { montserrat, inter } from '@/app/ui/fonts';
+import { montserrat } from '@/app/ui/fonts';
 
-interface CoursePassLogoProps {
-  theme?: 'light' | 'dark';
-  size?: 'sm' | 'md' | 'lg';
-  showBadge?: boolean;
+interface CourspassLogoProps {
+  href?: string | null;
+  className?: string;
 }
 
-/**
- * CoursePass lockup. The lecturer portal is a CoursePass product, so the
- * CoursePass mark and name lead, with FacePass shown as the product line.
- */
-export default function CoursePassLogo({
-  theme = 'light',
-  size = 'md',
-  showBadge = true,
-}: CoursePassLogoProps) {
-  const isDark = theme === 'dark';
+export default function CourspassLogo({ href = '/', className = '' }: CourspassLogoProps) {
+  const content = (
+    <div className={`flex flex-row justify-start gap-2 items-center group cursor-pointer ${className}`}>
+      <div className="relative overflow-visible shrink-0 origin-bottom">
+        <Image
+          src="/logo.png"
+          width={40}
+          height={40}
+          className="hidden md:block object-contain origin-bottom animate-logo-tilt transition-transform duration-300 group-hover:rotate-[18deg] group-hover:scale-110"
+          alt="CoursePass Logo"
+          priority
+        />
+        <Image
+          src="/logo.png"
+          width={30}
+          height={30}
+          className="block md:hidden object-contain origin-bottom animate-logo-tilt transition-transform duration-300 group-hover:rotate-[18deg] group-hover:scale-110"
+          alt="CoursePass Logo"
+          priority
+        />
+      </div>
+      <p className={`${montserrat.className} text-lg sm:text-xl md:text-2xl text-blue-500 font-bold group-hover:opacity-90 transition-opacity tracking-tight`}>
+        CoursePass
+      </p>
+    </div>
+  );
 
-  const markSizes = { sm: 28, md: 34, lg: 42 };
-  const textSizes = {
-    sm: 'text-lg',
-    md: 'text-xl',
-    lg: 'text-2xl',
-  };
+  if (href === null || href === '') {
+    return content;
+  }
 
   return (
-    <div className="inline-flex items-center gap-2.5 select-none">
-      <Image
-        src="/logo.png"
-        alt="CoursePass"
-        width={markSizes[size]}
-        height={markSizes[size]}
-        className="shrink-0"
-        priority
-      />
-      <div className="flex flex-col justify-center">
-        <span
-          className={`${montserrat.className} ${textSizes[size]} font-extrabold tracking-tight leading-none ${
-            isDark ? 'text-white' : 'text-slate-950'
-          }`}
-        >
-          Course<span className={isDark ? 'text-blue-400' : 'text-blue-500'}>Pass</span>
-        </span>
-        {showBadge && (
-          <span
-            className={`${inter.className} text-[10px] font-medium uppercase tracking-wider mt-1 ${
-              isDark ? 'text-slate-400' : 'text-slate-500'
-            }`}
-          >
-            FacePass
-          </span>
-        )}
-      </div>
-    </div>
+    <Link href={href} className="inline-flex items-center" title="CoursePass Home">
+      {content}
+    </Link>
   );
 }

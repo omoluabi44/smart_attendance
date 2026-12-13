@@ -31,7 +31,7 @@ export default function DashboardPreview({ mode = "login" }) {
 
       {/* Top Bar */}
       <div className="relative z-10 flex items-center justify-between border-b border-obsidian-700 pb-6">
-        <CPLogo theme="dark" size="sm" />
+        <CPLogo href={null} />
         <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-obsidian-900 border border-obsidian-700 text-[11px] font-sans text-blue-300">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           SMART ATTENDANCE: READY
