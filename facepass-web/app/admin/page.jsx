@@ -1511,7 +1511,7 @@ export default function AdminCommandCenter() {
               <button
                 type="button"
                 onClick={() => {
-                  const summary = `FacePass Institutional Credentials\nName: ${credentialCard.name}\nLogin Email: ${credentialCard.email}\nTemporary Password: ${credentialCard.temporary_password}\nNote: You will be prompted to set a new personal password on your first login.`;
+                  const summary = `CoursePass Credentials\nName: ${credentialCard.name}\nLogin Email: ${credentialCard.email}\nTemporary Password: ${credentialCard.temporary_password}\nNote: You will be prompted to set a new personal password on your first login.`;
                   copyToClipboard(summary, "Full Credential Summary");
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold shadow-md shadow-blue-500/20"

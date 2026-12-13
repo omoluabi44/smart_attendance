@@ -10,6 +10,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import CPLogo from "../CPLogo";
+import { montserrat } from "../fonts";
 import { ClipLoader } from "react-spinners";
 import { useLoginsMutation } from "../../lib/api/authApi";
 import { useAppDispatch } from "@/app/lib/hooks";
@@ -32,35 +33,44 @@ export default function LoginForm() {
     e.preventDefault();
     try {
       const response = await loginMutation({ email, password }).unwrap();
-      const mustChange = Boolean(response.user.must_change_password);
+      const user = response.user || {};
+      const accessToken = response?.tokens?.access || response.access_token;
+      const refreshToken = response?.tokens?.refresh_token_cookie;
+      const mustChange = Boolean(user.must_change_password);
+
+      if (!accessToken) {
+        throw { data: { error: "Sign-in succeeded but the server returned no token." } };
+      }
 
       dispatch(
         login({
-          id: response.user.id,
-          name: response.user.name,
-          access_token: response.tokens.access,
-          email: response.user.email,
-          profile_url: response.user.profile_url,
-          role: response.user.role,
+          id: user.id,
+          name: user.name || user.username,
+          access_token: accessToken,
+          email: user.email,
+          profile_url: user.profile_url || user.profile?.profile_image,
+          role: user.role,
           must_change_password: mustChange,
           isLoggedIn: true,
         })
       );
 
-      Cookies.set("refresh_token_cookies", response.tokens.refresh_token_cookie, {
-        expires: 7,
-        secure: true,
-        sameSite: "strict",
-      });
+      if (refreshToken) {
+        Cookies.set("refresh_token_cookies", refreshToken, {
+          expires: 7,
+          secure: true,
+          sameSite: "strict",
+        });
+      }
 
       if (mustChange) {
         toast.info("Security requirement: Please update your temporary password to continue.");
         router.push("/change-password");
-      } else if (response.user.role === "admin") {
+      } else if (user.role === "admin" || user.role === "superuser") {
         toast.success("Signed in as Administrator.");
         router.push("/admin");
       } else {
-        toast.success("Signed in! Welcome to FacePass.");
+        toast.success("Signed in. Welcome back.");
         router.push("/lecturer");
       }
     } catch (err) {
@@ -80,11 +90,8 @@ export default function LoginForm() {
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-600 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Back to overview
+            Back
           </Link>
-          <span className="text-[10px] sm:text-[11px] font-sans text-blue-600 font-semibold uppercase tracking-wider">
-            FACULTY &amp; ADMIN
-          </span>
         </div>
 
         {/* Auth Card */}
@@ -96,11 +103,11 @@ export default function LoginForm() {
 
           {/* Header */}
           <div className="mb-6 sm:mb-7">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Faculty &amp; Admin Sign In
+            <h1 className={`${montserrat.className} text-xl sm:text-2xl font-bold tracking-tight text-slate-900`}>
+              Sign in
             </h1>
             <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Enter your university email and password to access your FacePass dashboard.
+              Use your university email and password.
             </p>
           </div>
 
@@ -200,37 +207,32 @@ export default function LoginForm() {
                     <span>Signing in...</span>
                   </>
                 ) : (
-                  "Sign In to Dashboard"
+                  "Sign in"
                 )}
               </button>
             </div>
           </form>
 
-          {/* Institutional Notice */}
+          {/* Footer note */}
           <div className="mt-6 pt-5 border-t border-slate-100 text-center">
             <p className="text-xs text-slate-500">
-              Lecturer accounts are created by your university administration.
+              Accounts are created by your university.
             </p>
           </div>
         </div>
 
-        {/* Mobile Strip (Visible on <lg where right preview is hidden) */}
+        {/* Mobile strip */}
         <div className="mt-4 lg:hidden rounded-xl bg-obsidian-950 border border-slate-800 p-3.5 text-slate-300 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
             <span className="text-[11px] font-medium truncate">
-              Smart Face Attendance • Student Portal Sync
+              CoursePass · FacePass
             </span>
           </div>
           <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider shrink-0">
             SECURE
           </span>
         </div>
-
-        {/* Scope Guardrail Note */}
-        <p className="mt-4 sm:mt-5 text-center text-[10px] sm:text-[11px] font-sans text-slate-400">
-          STUDENT ENROLLMENT IS HANDLED EXCLUSIVELY VIA STUDENT PORTAL
-        </p>
       </div>
     </div>
   );

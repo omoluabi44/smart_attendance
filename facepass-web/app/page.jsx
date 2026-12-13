@@ -2,28 +2,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useAppSelector } from "@/app/lib/hooks";
-import FacePassLogo from "@/app/ui/CPLogo";
-import { montserrat, jetbrainsMono } from "@/app/ui/fonts";
+import CoursePassLogo from "@/app/ui/CPLogo";
+import { montserrat, inter } from "@/app/ui/fonts";
 import {
   CameraIcon,
-  ShieldCheckIcon,
-  CpuChipIcon,
   ChartBarIcon,
-  ArrowRightIcon,
-  CheckCircleIcon,
-  ExclamationTriangleIcon,
-  DocumentArrowDownIcon,
-  ArrowsRightLeftIcon,
-  LockClosedIcon,
-  VideoCameraIcon,
-  UserGroupIcon,
-  SparklesIcon,
   DocumentTextIcon,
   ClipboardDocumentCheckIcon,
-  CloudArrowUpIcon,
-  ClockIcon,
-  BellAlertIcon,
-  AcademicCapIcon,
+  ArrowRightIcon,
+  LockClosedIcon,
   Bars3Icon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
@@ -33,50 +20,39 @@ export default function FacePassLanding() {
   const isLoggedIn = useAppSelector((state) => state?.user?.isLoggedIn);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const ctaHref = isLoggedIn ? "/lecturer" : "/login";
+  const ctaLabel = isLoggedIn ? "Open dashboard" : "Lecturer sign in";
+
+  const nav = [
+    { href: "#features", label: "Features" },
+    { href: "#workflow", label: "Workflow" },
+    { href: "#privacy", label: "Security" },
+  ];
+
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-slate-900 selection:bg-blue-500/20 selection:text-blue-900 overflow-x-hidden">
-      {/* Sticky Precision Glass Header */}
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-20 flex items-center justify-between gap-2">
           <Link href="/" className="focus:outline-none shrink-0">
-            <FacePassLogo theme="light" size="sm" />
+            <CoursePassLogo theme="light" size="sm" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-            <a href="#features" className="hover:text-blue-500 transition-colors">
-              Platform Suite
-            </a>
-            <a href="#engagement" className="hover:text-blue-500 transition-colors">
-              Materials & Quizzes
-            </a>
-            <a href="#workflow" className="hover:text-blue-500 transition-colors">
-              Lecturer Workflow
-            </a>
-            <a href="#privacy" className="hover:text-blue-500 transition-colors">
-              Privacy & Security
-            </a>
+            {nav.map((item) => (
+              <a key={item.href} href={item.href} className="hover:text-blue-500 transition-colors">
+                {item.label}
+              </a>
+            ))}
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            {isLoggedIn ? (
-              <Link
-                href="/lecturer"
-                className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-md shadow-blue-500/25"
-              >
-                <span className="hidden sm:inline">Lecturer Dashboard</span>
-                <span className="sm:hidden">Dashboard</span>
-                <ArrowRightIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </Link>
-            ) : (
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-md shadow-blue-500/25"
-              >
-                <span className="hidden sm:inline">Lecturer Sign In</span>
-                <span className="sm:hidden">Sign In</span>
-                <ArrowRightIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </Link>
-            )}
+          <div className="flex items-center gap-2">
+            <Link
+              href={ctaHref}
+              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-md shadow-blue-500/25"
+            >
+              {ctaLabel}
+              <ArrowRightIcon className="w-4 h-4" />
+            </Link>
 
             <button
               type="button"
@@ -84,139 +60,78 @@ export default function FacePassLanding() {
               aria-label="Toggle navigation menu"
               className="md:hidden inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition"
             >
-              {mobileMenuOpen ? (
-                <XMarkIcon className="w-5 h-5" />
-              ) : (
-                <Bars3Icon className="w-5 h-5" />
-              )}
+              {mobileMenuOpen ? <XMarkIcon className="w-5 h-5" /> : <Bars3Icon className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Collapsible Navigation Drawer */}
         {mobileMenuOpen && (
           <div className="md:hidden border-t border-slate-200/80 bg-white px-4 pt-3 pb-5 space-y-3 shadow-lg">
-            
-            <nav className="grid grid-cols-2 gap-2 text-sm font-semibold text-slate-700">
-              <a
-                href="#features"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-600 border border-slate-200/70 transition"
-              >
-                Platform Suite
-              </a>
-              <a
-                href="#engagement"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-600 border border-slate-200/70 transition"
-              >
-                Materials & Quizzes
-              </a>
-              <a
-                href="#workflow"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-600 border border-slate-200/70 transition"
-              >
-                Lecturer Workflow
-              </a>
-              <a
-                href="#privacy"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-600 border border-slate-200/70 transition"
-              >
-                Privacy & Security
-              </a>
+            <nav className="grid grid-cols-3 gap-2 text-sm font-semibold text-slate-700">
+              {nav.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2.5 text-center rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-600 border border-slate-200/70 transition"
+                >
+                  {item.label}
+                </a>
+              ))}
             </nav>
-            <Link
-              href={isLoggedIn ? "/lecturer" : "/login"}
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold shadow-sm transition"
-            >
-              <span>{isLoggedIn ? "Open Lecturer Dashboard" : "Sign In to Lecturer Workspace"}</span>
-              <ArrowRightIcon className="w-4 h-4" />
-            </Link>
           </div>
         )}
       </header>
 
-      {/* HERO SECTION: Full Lecturer OS + Interactive 3-Mode Simulator */}
-      <section className="relative overflow-hidden bg-vision-grid pt-8 pb-16 sm:pt-12 sm:pb-24 lg:pt-20 lg:pb-28 border-b border-slate-200/80">
-        {/* Ambient Brand Blue Glow */}
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-vision-grid pt-8 pb-16 sm:pt-12 sm:pb-24 border-b border-slate-200/80">
         <div className="pointer-events-none absolute -top-24 left-1/4 w-[620px] h-[420px] bg-blue-400/15 rounded-full blur-[130px]" />
-        <div className="pointer-events-none absolute top-36 right-10 w-[480px] h-[420px] bg-blue-500/10 rounded-full blur-[120px]" />
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-10 items-center">
-            {/* Left Column: Complete Lecturer Value Proposition */}
-            <div className="lg:col-span-6 space-y-5 sm:space-y-7">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-6">
               <h1
-                className={`${montserrat.className} text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold text-slate-950 tracking-tight leading-[1.1] sm:leading-[1.08]`}
+                className={`${montserrat.className} text-3xl sm:text-5xl font-extrabold text-slate-950 tracking-tight leading-[1.1]`}
               >
-                Smart Attendance & Classroom Portal for{" "}
-                <span className="text-blue-500">Lecturers.</span>
+                Smart attendance for <span className="text-blue-500">lecturers.</span>
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-lg">
-                Verify <span className="font-semibold text-slate-900">100+ students in seconds</span>,
-                share <span className="font-semibold text-slate-900">lecture materials</span>, run{" "}
-                <span className="font-semibold text-slate-900">auto-graded quizzes</span>, and track{" "}
-                <span className="font-semibold text-blue-600">75% exam eligibility</span>.
+                Scan a class in seconds, share materials, run quizzes, and track{" "}
+                <span className="font-semibold text-blue-600">75% eligibility</span>.
               </p>
 
-
-              {/* Action CTAs */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-1 sm:pt-2">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <Link
-                  href={isLoggedIn ? "/lecturer" : "/login"}
-                  className="inline-flex items-center justify-center gap-3 px-6 sm:px-7 py-3.5 sm:py-4 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm sm:text-base transition-all shadow-lg shadow-blue-500/25 group"
+                  href={ctaHref}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm transition-all shadow-lg shadow-blue-500/25"
                 >
-                  <span>{isLoggedIn ? "Open Lecturer Dashboard" : "Sign In to Lecturer Workspace"}</span>
-                  <ArrowRightIcon className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  {ctaLabel}
+                  <ArrowRightIcon className="w-4 h-4" />
                 </Link>
                 <a
-                  href="#engagement"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 sm:py-4 rounded-xl bg-white hover:bg-blue-50/50 text-slate-800 border border-slate-200/90 hover:border-blue-300 font-semibold text-sm sm:text-base transition-all shadow-sm"
+                  href="#features"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-blue-50/50 text-slate-800 border border-slate-200/90 font-semibold text-sm transition-all shadow-sm"
                 >
-                  Explore Materials & Quizzes
+                  See features
                 </a>
               </div>
 
-              {/* Key Telemetry Metrics Bar */}
-              <div className="pt-5 border-t border-slate-200/80 grid grid-cols-3 gap-3 sm:gap-6 max-w-lg">
-                <div>
-                  <p
-                    className={`${jetbrainsMono.className} text-xl sm:text-2xl font-bold text-slate-950`}
-                  >
-                    &lt;1.8s
-                  </p>
-                  <p className="text-[11px] sm:text-xs font-medium text-slate-500 mt-1">
-                    Classroom Scan
-                  </p>
-                </div>
-                <div>
-                  <p
-                    className={`${jetbrainsMono.className} text-xl sm:text-2xl font-bold text-blue-500`}
-                  >
-                    Instant
-                  </p>
-                  <p className="text-[11px] sm:text-xs font-medium text-slate-500 mt-1">
-                    Notes & Quiz Sync
-                  </p>
-                </div>
-                <div>
-                  <p
-                    className={`${jetbrainsMono.className} text-xl sm:text-2xl font-bold text-emerald-600`}
-                  >
-                    75.0%
-                  </p>
-                  <p className="text-[11px] sm:text-xs font-medium text-slate-500 mt-1">
-                    Eligibility Audit
-                  </p>
-                </div>
+              <div className="pt-5 border-t border-slate-200/80 grid grid-cols-3 gap-4 max-w-md">
+                {[
+                  { value: "<1.8s", label: "Scan" },
+                  { value: "Instant", label: "Sync" },
+                  { value: "75%", label: "Eligibility" },
+                ].map((stat) => (
+                  <div key={stat.label}>
+                    <p className={`${montserrat.className} text-xl font-bold text-slate-950`}>
+                      {stat.value}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">{stat.label}</p>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Right Column: 3D WebGL Human Face Mesh + Horizontal Green Laser Scanner */}
             <div className="lg:col-span-6">
               <FaceMeshScannerHero />
             </div>
@@ -224,419 +139,127 @@ export default function FacePassLanding() {
         </div>
       </section>
 
-      {/* SECTION 2: COMPLETE ACADEMIC OPERATIONS BENTO GRID */}
-      <section id="features" className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
-        <div className="max-w-2xl mb-8 sm:mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 mb-3">
-            <SparklesIcon className="w-4 h-4 text-blue-500" />
-            <span
-              className={`${jetbrainsMono.className} text-xs font-semibold uppercase tracking-wider text-blue-700`}
-            >
-              Platform Suite
-            </span>
-          </div>
-          <h2
-            className={`${montserrat.className} text-2xl sm:text-4xl font-extrabold text-slate-950 tracking-tight`}
-          >
-            Everything You Need to Run a Course.
-          </h2>
-          <p className="text-slate-600 mt-2.5 text-sm sm:text-base">
-            Attendance, materials, quizzes, and exam eligibility in one workspace.
-          </p>
-        </div>
+      {/* Features */}
+      <section id="features" className="py-14 sm:py-20 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
+        <h2
+          className={`${montserrat.className} text-2xl sm:text-4xl font-extrabold text-slate-950 tracking-tight mb-8`}
+        >
+          One workspace per course.
+        </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6">
-          {/* Card 1: Smart Classroom Attendance (7 cols) */}
-          <div className="md:col-span-7 rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-7 shadow-sm hover:shadow-md hover:border-blue-300 transition-all flex flex-col justify-between">
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-5">
-                <div className="w-10 h-10 rounded-xl bg-blue-500 text-white flex items-center justify-center shadow-sm shadow-blue-500/25">
-                  <CameraIcon className="w-5 h-5" />
-                </div>
-                <span
-                  className={`${jetbrainsMono.className} text-[11px] font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200`}
-                >
-                  SMART ATTENDANCE
-                </span>
-              </div>
-              <h3 className={`${montserrat.className} text-lg sm:text-xl font-bold text-slate-950 mb-2`}>
-                Live In-App Attendance, Photo & Video
-              </h3>
-              <p className="text-slate-600 text-sm leading-relaxed">
-                Take attendance live from the app as it automatically detects recognition-ready faces
-                and tracks total face captures in real time—with photo and video uploads as a fallback.
-              </p>
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {[
-                { code: "LIVE AUTO-DETECT", desc: "Captures recognition-ready faces" },
-                { code: "FACE COUNTER", desc: "Tracks total faces captured live" },
-                { code: "PHOTO & VIDEO", desc: "Fallback batch upload option" },
-              ].map((item) => (
-                <div
-                  key={item.code}
-                  className="p-2.5 rounded-xl bg-blue-50/50 border border-blue-100"
-                >
-                  <p
-                    className={`${jetbrainsMono.className} text-[11px] font-bold text-blue-600`}
-                  >
-                    {item.code}
-                  </p>
-                  <p className="text-xs text-slate-600 mt-0.5">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Card 2: Course Materials & Lecture Notes Sharing (5 cols) */}
-          <div className="md:col-span-5 rounded-2xl bg-obsidian-950 text-white border border-obsidian-700 p-5 sm:p-7 shadow-sm flex flex-col justify-between relative overflow-hidden">
-            <div className="pointer-events-none absolute -right-12 -bottom-12 w-48 h-48 bg-blue-500/20 rounded-full blur-2xl" />
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-5">
-                <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 text-blue-400 flex items-center justify-center">
-                  <DocumentTextIcon className="w-5 h-5" />
-                </div>
-                <span
-                  className={`${jetbrainsMono.className} text-[11px] font-semibold px-2.5 py-1 rounded-md bg-blue-500/15 text-blue-300 border border-blue-400/30`}
-                >
-                  COURSE MATERIALS
-                </span>
-              </div>
-              <h3 className={`${montserrat.className} text-lg sm:text-xl font-bold text-white mb-2`}>
-                Direct Slide & PDF Sharing
-              </h3>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                Upload lecture notes, PDFs, and study guides straight to enrolled students&apos;
-                portals—no group chats needed.
-              </p>
-            </div>
-
-            <div className="mt-5 p-3.5 rounded-xl bg-obsidian-900 border border-obsidian-700 flex items-center justify-between text-xs font-sans">
-              <span className="text-blue-400">PDF • DOCX • PPTX</span>
-              <span className="text-emerald-400">100% DELIVERED</span>
-            </div>
-          </div>
-
-          {/* Card 3: Scheduled Quizzes & Auto-Grading (6 cols) */}
-          <div className="md:col-span-6 rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-7 shadow-sm hover:shadow-md hover:border-blue-300 transition-all flex flex-col justify-between">
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-5">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-200 flex items-center justify-center">
-                  <ClipboardDocumentCheckIcon className="w-5 h-5" />
-                </div>
-                <span
-                  className={`${jetbrainsMono.className} text-[11px] font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200`}
-                >
-                  LIVE QUIZZES
-                </span>
-              </div>
-              <h3 className={`${montserrat.className} text-lg sm:text-xl font-bold text-slate-950 mb-2`}>
-                Timed Quizzes & Auto-Grading
-              </h3>
-              <p className="text-slate-600 text-sm leading-relaxed">
-                Publish timed multiple-choice assessments with automatic grading and instant class
-                score analytics.
-              </p>
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-sans text-slate-600">
-              <span className="inline-flex items-center gap-1.5 text-blue-600 font-semibold">
-                <ClockIcon className="w-4 h-4" /> Timed Windows
-              </span>
-              <span>Instant Analytics</span>
-            </div>
-          </div>
-
-          {/* Card 4: 75% Eligibility & Co-Lecturer Auditing (6 cols) */}
-          <div className="md:col-span-6 rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-7 shadow-sm hover:shadow-md hover:border-blue-300 transition-all flex flex-col justify-between">
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center">
-                  <ChartBarIcon className="w-5 h-5" />
-                </div>
-                <span
-                  className={`${jetbrainsMono.className} text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200`}
-                >
-                  75% ELIGIBILITY
-                </span>
-              </div>
-              <h3 className={`${montserrat.className} text-lg sm:text-xl font-bold text-slate-950 mb-2`}>
-                Automated 75% Threshold & Exports
-              </h3>
-              <p className="text-slate-600 text-sm leading-relaxed">
-                Track attendance against total lectures, flag at-risk students below 75%, and export
-                Senate-ready CSV/Excel sheets in one click.
-              </p>
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-sans text-slate-600">
-              <span className="text-emerald-600 font-semibold">ELIGIBLE &ge; 75%</span>
-              <span className="text-amber-600 font-semibold">AT-RISK &lt; 75%</span>
-              <span className="text-blue-600 font-semibold">1-CLICK CSV</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 3: LECTURER-TO-STUDENT ENGAGEMENT & REAL-TIME SYNC SHOWCASE */}
-      <section
-        id="engagement"
-        className="py-12 sm:py-16 lg:py-20 bg-white border-y border-slate-200/80 px-4 sm:px-6 lg:px-10"
-      >
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 items-center">
-            <div className="lg:col-span-5 space-y-4 sm:space-y-5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200">
-                <ArrowsRightLeftIcon className="w-4 h-4 text-blue-500" />
-                <span
-                  className={`${jetbrainsMono.className} text-xs font-semibold uppercase tracking-wider text-blue-700`}
-                >
-                  Real-Time Sync
-                </span>
-              </div>
-              <h2
-                className={`${montserrat.className} text-2xl sm:text-4xl font-extrabold text-slate-950 tracking-tight`}
-              >
-                Instant Sync with Enrolled Students.
-              </h2>
-              <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-                Every attendance scan, file upload, and quiz syncs directly to the CoursePass
-                student portal in real time.
-              </p>
-
-              <div className="space-y-3 pt-1">
-                {[
-                  {
-                    icon: DocumentTextIcon,
-                    title: "Course Material Broadcast",
-                    desc: "Instant student access to slides, PDFs, and lab sheets.",
-                  },
-                  {
-                    icon: ClipboardDocumentCheckIcon,
-                    title: "Live Quiz Delivery",
-                    desc: "Timed quizzes with automatic grading and score breakdowns.",
-                  },
-                  {
-                    icon: BellAlertIcon,
-                    title: "Attendance & Eligibility Alerts",
-                    desc: "Immediate scan confirmation and live 75% eligibility standing.",
-                  },
-                ].map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-start gap-3 p-3.5 rounded-xl bg-[#FAFAFA] border border-slate-200/80"
-                  >
-                    <div className="w-9 h-9 rounded-lg bg-blue-500 text-white flex items-center justify-center shrink-0 mt-0.5">
-                      <item.icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-900">{item.title}</h4>
-                      <p className="text-xs text-slate-600 mt-0.5">{item.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right Interactive Ecosystem Bridge Diagram */}
-            <div className="lg:col-span-7">
-              <div className="rounded-2xl bg-obsidian-950 border border-obsidian-700 p-4 sm:p-7 text-white shadow-xl space-y-4 sm:space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-obsidian-700 pb-3.5">
-                  <div>
-                    <span
-                      className={`${jetbrainsMono.className} text-[10px] sm:text-[11px] text-blue-400 uppercase tracking-wider`}
-                    >
-                      INSTANT SYNC
-                    </span>
-                    <h3 className={`${montserrat.className} text-base sm:text-lg font-bold text-white mt-0.5`}>
-                      FacePass Lecturer &harr; Student Portal
-                    </h3>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-[11px] font-sans shrink-0">
-                    LIVE SYNC
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="p-3.5 rounded-xl bg-obsidian-900 border border-obsidian-700 space-y-1.5">
-                    <span
-                      className={`${jetbrainsMono.className} text-[10px] text-blue-400 uppercase`}
-                    >
-                      CHANNEL 01
-                    </span>
-                    <p className="text-sm font-bold text-white">Face Attendance</p>
-                    <p className="text-xs text-slate-400">
-                      Marks attendance & updates 75% standing live.
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-obsidian-900 border border-blue-500/40 space-y-1.5 shadow-[0_0_25px_-8px_rgba(0,123,255,0.4)]">
-                    <span
-                      className={`${jetbrainsMono.className} text-[10px] text-blue-400 uppercase`}
-                    >
-                      CHANNEL 02
-                    </span>
-                    <p className="text-sm font-bold text-white">Course Materials</p>
-                    <p className="text-xs text-slate-400">
-                      Delivers PDFs & slides straight to student libraries.
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-obsidian-900 border border-obsidian-700 space-y-1.5">
-                    <span
-                      className={`${jetbrainsMono.className} text-[10px] text-blue-400 uppercase`}
-                    >
-                      CHANNEL 03
-                    </span>
-                    <p className="text-sm font-bold text-white">Timed Quizzes</p>
-                    <p className="text-xs text-slate-400">
-                      Pushes quizzes & returns auto-graded scores.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Simulated Live Event Stream */}
-                <div className="rounded-xl bg-obsidian-900/90 border border-obsidian-700 p-3.5 space-y-2 font-sans text-xs">
-                  <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400 border-b border-obsidian-700 pb-2">
-                    <span className="truncate">EVENT STREAM // GET201</span>
-                    <span className="text-emerald-400 shrink-0 ml-2">● ACTIVE</span>
-                  </div>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-slate-300">
-                    <span className="truncate">
-                      [MATERIAL] &quot;Thermodynamics_Wk4_Notes.pdf&quot;
-                    </span>
-                    <span className="text-blue-400 text-[11px] sm:text-xs shrink-0">142 Notified</span>
-                  </div>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-slate-300">
-                    <span className="truncate">
-                      [QUIZ] &quot;Mid-Semester CA Quiz (20m)&quot;
-                    </span>
-                    <span className="text-amber-300 text-[11px] sm:text-xs shrink-0">Fri 10:00 AM</span>
-                  </div>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-slate-300">
-                    <span className="truncate">
-                      [ATTENDANCE] Classroom Scan Verified
-                    </span>
-                    <span className="text-emerald-400 text-[11px] sm:text-xs shrink-0">136 Present</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 4: 4-STEP LECTURER WORKFLOW */}
-      <section id="workflow" className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
-          <span
-            className={`${jetbrainsMono.className} text-xs font-semibold uppercase tracking-widest text-blue-600`}
-          >
-            WORKFLOW
-          </span>
-          <h2
-            className={`${montserrat.className} text-2xl sm:text-4xl font-extrabold text-slate-950 mt-2 tracking-tight`}
-          >
-            Run Your Course in Four Steps
-          </h2>
-          <p className="text-slate-600 mt-2 text-sm sm:text-base">
-            Students enroll once on CoursePass; you manage classes from FacePass.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           {[
             {
-              step: "01",
-              title: "Create Session",
-              desc: "Select your course, set total lectures, and set up your class roster.",
-              icon: AcademicCapIcon,
+              icon: CameraIcon,
+              title: "Face attendance",
+              desc: "Scan the room and mark the class automatically.",
             },
             {
-              step: "02",
-              title: "Scan Classroom",
-              desc: "Scan live from the app to auto-detect clear faces and track total captures—or upload a photo or video as a backup.",
-              icon: VideoCameraIcon,
-            },
-            {
-              step: "03",
-              title: "Share & Assess",
-              desc: "Publish lecture materials and schedule auto-graded quizzes.",
               icon: DocumentTextIcon,
+              title: "Materials",
+              desc: "Send slides and PDFs straight to students.",
             },
             {
-              step: "04",
-              title: "Audit & Export",
-              desc: "Review 75% eligibility standing and export Senate-ready CSV/Excel reports.",
-              icon: DocumentArrowDownIcon,
+              icon: ClipboardDocumentCheckIcon,
+              title: "Quizzes",
+              desc: "Timed tests, graded instantly.",
+            },
+            {
+              icon: ChartBarIcon,
+              title: "Eligibility",
+              desc: "Track the 75% threshold and export reports.",
             },
           ].map((item) => (
             <div
-              key={item.step}
-              className="relative rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-sm hover:border-blue-300 transition-all"
+              key={item.title}
+              className="rounded-2xl bg-white border border-slate-200/90 p-6 shadow-sm hover:border-blue-300 transition-colors"
             >
-              <div className="flex items-center justify-between mb-4">
-                <span
-                  className={`${jetbrainsMono.className} text-xs font-bold px-3 py-1 rounded-full bg-blue-500 text-white`}
-                >
-                  STEP {item.step}
-                </span>
-                <item.icon className="w-5 h-5 text-blue-500" />
+              <div className="w-10 h-10 rounded-xl bg-blue-500 text-white flex items-center justify-center shadow-sm shadow-blue-500/25 mb-4">
+                <item.icon className="w-5 h-5" />
               </div>
-              <h3 className={`${montserrat.className} text-base sm:text-lg font-bold text-slate-950 mb-1.5`}>
+              <h3 className={`${montserrat.className} text-lg font-bold text-slate-950 mb-1`}>
                 {item.title}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+              <p className="text-sm text-slate-600">{item.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* SECTION 5: BIOMETRIC PRIVACY & SECURITY */}
-      <section id="privacy" className="py-10 sm:py-16 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
-        <div className="rounded-2xl sm:rounded-3xl bg-obsidian-950 text-white p-6 sm:p-10 lg:p-12 border border-obsidian-700 relative overflow-hidden">
-          <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 bg-blue-500/15 rounded-full blur-3xl" />
+      {/* Workflow */}
+      <section
+        id="workflow"
+        className="py-14 sm:py-20 bg-white border-y border-slate-200/80 px-4 sm:px-6 lg:px-10"
+      >
+        <div className="max-w-7xl mx-auto">
+          <h2
+            className={`${montserrat.className} text-2xl sm:text-4xl font-extrabold text-slate-950 tracking-tight mb-2`}
+          >
+            Four steps.
+          </h2>
+          <p className="text-slate-600 text-sm sm:text-base mb-8">
+            Students enroll on CoursePass. You run the class here.
+          </p>
 
-          <div className="max-w-2xl space-y-4 relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 text-blue-300">
-              <LockClosedIcon className="w-4 h-4 shrink-0" />
-              <span
-                className={`${jetbrainsMono.className} text-[10px] sm:text-xs uppercase tracking-wider font-semibold`}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { step: "01", title: "Open course", desc: "Pick your course and roster." },
+              { step: "02", title: "Scan class", desc: "Face scan marks attendance." },
+              { step: "03", title: "Share & quiz", desc: "Post materials, schedule a quiz." },
+              { step: "04", title: "Audit", desc: "Check eligibility, export CSV." },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="rounded-2xl bg-[#FAFAFA] border border-slate-200/90 p-5"
               >
-                Privacy Protected
-              </span>
-            </div>
-
-            <h2
-              className={`${montserrat.className} text-2xl sm:text-3xl font-extrabold tracking-tight`}
-            >
-              Strict Privacy. Zero Local Storage.
-            </h2>
-
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              Classroom attendance is securely processed in the cloud. Photos and personal data are never stored on your device.
-            </p>
-
-            <div className="pt-2 flex flex-wrap items-center gap-4">
-              <Link
-                href={isLoggedIn ? "/lecturer" : "/login"}
-                className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm transition-all shadow-lg shadow-blue-500/25"
-              >
-                {isLoggedIn ? "Open Dashboard" : "Lecturer Sign In"}
-                <ArrowRightIcon className="w-4 h-4" />
-              </Link>
-            </div>
+                <span
+                  className={`${inter.className} text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-500 text-white`}
+                >
+                  {item.step}
+                </span>
+                <h3 className={`${montserrat.className} text-base font-bold text-slate-950 mt-3`}>
+                  {item.title}
+                </h3>
+                <p className="text-sm text-slate-600 mt-1">{item.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Minimalist Precision Footer */}
-      <footer className="border-t border-slate-200/80 bg-white py-6 sm:py-8 px-4 sm:px-6 lg:px-10">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <FacePassLogo theme="light" size="sm" showBadge={true} />
-          <p className={`${jetbrainsMono.className} text-[10px] sm:text-xs text-slate-500`}>
-            FACEPASS • SMART ATTENDANCE, MATERIALS & QUIZZES
+      {/* Security */}
+      <section id="privacy" className="py-14 sm:py-20 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
+        <div className="rounded-2xl sm:rounded-3xl bg-obsidian-950 text-white p-6 sm:p-10 border border-obsidian-700 relative overflow-hidden">
+          <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 bg-blue-500/15 rounded-full blur-3xl" />
+          <div className="max-w-xl space-y-4 relative z-10">
+            <div className="inline-flex items-center gap-2 text-blue-300">
+              <LockClosedIcon className="w-4 h-4" />
+              <span className={`${inter.className} text-xs uppercase tracking-wider font-semibold`}>
+                Privacy
+              </span>
+            </div>
+            <h2 className={`${montserrat.className} text-2xl sm:text-3xl font-extrabold tracking-tight`}>
+              Faces are processed in the cloud.
+            </h2>
+            <p className="text-slate-300 text-sm sm:text-base">
+              Nothing is stored on your device.
+            </p>
+            <Link
+              href={ctaHref}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm transition-all shadow-lg shadow-blue-500/25"
+            >
+              {ctaLabel}
+              <ArrowRightIcon className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-slate-200/80 bg-white py-8 px-4 sm:px-6 lg:px-10">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+          <CoursePassLogo theme="light" size="sm" />
+          <p className={`${inter.className} text-xs text-slate-500`}>
+            FacePass is a CoursePass product.
           </p>
         </div>
       </footer>

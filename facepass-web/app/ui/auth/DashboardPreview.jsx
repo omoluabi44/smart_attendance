@@ -13,10 +13,10 @@ import CPLogo from "../CPLogo";
 export default function DashboardPreview({ mode = "login" }) {
   const modeCopy = {
     login: {
-      badge: "LECTURER PORTAL",
-      title: "Face Attendance, Course Materials & Timed Quizzes.",
+      badge: "FACEPASS",
+      title: "Attendance, materials and quizzes in one place.",
       subtitle:
-        "Take classroom attendance in seconds, share lecture notes with your students, schedule auto-graded quizzes, and track 75% exam eligibility.",
+        "Scan a class in seconds, share lecture notes, run auto-graded quizzes and track 75% exam eligibility.",
     },
   };
 

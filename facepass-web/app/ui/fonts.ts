@@ -1,15 +1,20 @@
-export const roboto = {
-  className: 'font-roboto',
-  variable: 'font-roboto',
-  style: {
-    fontFamily: "'Roboto', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-  },
-};
+import { Inter, Montserrat } from 'next/font/google';
 
-// Alias all legacy font exports to Roboto so the entire project strictly uses Roboto
-export const inter = roboto;
-export const lusitana = roboto;
-export const montserrat = roboto;
-export const jetbrainsMono = roboto;
+// CoursePass house fonts: Inter for body/UI, Montserrat for headings.
+export const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
 
+export const montserrat = Montserrat({
+  subsets: ['latin'],
+  variable: '--font-montserrat',
+  display: 'swap',
+});
 
+// Legacy aliases: the codebase still references these names. They all resolve
+// to Inter so the whole portal uses one text family.
+export const roboto = inter;
+export const lusitana = inter;
+export const jetbrainsMono = inter;

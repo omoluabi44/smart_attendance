@@ -3,8 +3,8 @@ import DashboardPreview from '@/app/ui/auth/DashboardPreview';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Faculty Sign In | FacePass',
-  description: 'Sign in to the FacePass Lecturer Portal for smart attendance and course management.',
+  title: 'Sign in',
+  description: 'Sign in to the CoursePass lecturer portal.',
   robots: {
     index: false,
     follow: true,

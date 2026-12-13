@@ -392,7 +392,7 @@ export default function SessionControlRoom() {
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", `FacePass_Roster_${session.courseID}.csv`);
+      link.setAttribute("download", `CoursePass_Roster_${session.courseID}.csv`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -432,7 +432,7 @@ export default function SessionControlRoom() {
   const handleLogout = () => {
     dispatch(logout());
     router.push("/login");
-    toast.success("Signed out of FacePass");
+    toast.success("Signed out.");
   };
 
   const handleCopyCoursePassLink = async () => {

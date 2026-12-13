@@ -10,10 +10,12 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-roboto)', 'Roboto', 'sans-serif'],
-        roboto: ['var(--font-roboto)', 'Roboto', 'sans-serif'],
-        mono: ['var(--font-roboto)', 'Roboto', 'sans-serif'],
-        montserrat: ['var(--font-roboto)', 'Roboto', 'sans-serif'],
+        // CoursePass house fonts: Inter for UI text, Montserrat for headings.
+        sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
+        roboto: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
+        inter: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
+        montserrat: ['var(--font-montserrat)', 'Montserrat', 'system-ui', 'sans-serif'],
       },
       gridTemplateColumns: {
         '13': 'repeat(13, minmax(0, 1fr))',
