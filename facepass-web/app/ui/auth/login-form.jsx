@@ -16,6 +16,7 @@ import { useLoginsMutation } from "../../lib/api/authApi";
 import { useAppDispatch } from "@/app/lib/hooks";
 import Cookies from "js-cookie";
 import { login } from "../../lib/features/user/userStore";
+import { REFRESH_TOKEN_KEY } from "../../lib/api/apiSlice";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 
@@ -35,7 +36,8 @@ export default function LoginForm() {
       const response = await loginMutation({ email, password }).unwrap();
       const user = response.user || {};
       const accessToken = response?.tokens?.access || response.access_token;
-      const refreshToken = response?.tokens?.refresh_token_cookie;
+      const refreshToken =
+        response?.tokens?.refresh || response?.tokens?.refresh_token_cookie;
       const mustChange = Boolean(user.must_change_password);
 
       if (!accessToken) {
@@ -56,6 +58,13 @@ export default function LoginForm() {
       );
 
       if (refreshToken) {
+        // Kept in localStorage so the API can refresh without the cross-site
+        // cookie; the cookie below is only useful for same-origin clients.
+        try {
+          window.localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+        } catch {
+          /* private mode */
+        }
         Cookies.set("refresh_token_cookies", refreshToken, {
           expires: 7,
           secure: true,

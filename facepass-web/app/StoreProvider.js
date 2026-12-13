@@ -44,6 +44,7 @@ import { Provider } from 'react-redux'
 import { PersistGate } from 'redux-persist/integration/react';
 import { makeStore } from '@/app/lib/store'
 import { login } from '@/app/lib/features/user/userStore' // use your login action
+import SessionKeeper from '@/app/ui/SessionKeeper'
 
 export default function StoreProvider({ initialUser, children }) {
   const storeAndPersistorRef = useRef(null)
@@ -62,7 +63,7 @@ export default function StoreProvider({ initialUser, children }) {
   return (
     <Provider store={store}>
       <PersistGate loading={null} persistor={persistor}>
-        {children}
+        <SessionKeeper>{children}</SessionKeeper>
       </PersistGate>
     </Provider>
   )

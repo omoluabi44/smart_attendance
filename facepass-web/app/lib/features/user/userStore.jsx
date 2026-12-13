@@ -40,6 +40,7 @@ const userSlice = createSlice({
       Cookies.remove("access_token")
       Cookies.remove("is_new")
       localStorage.removeItem("accessToken");
+      localStorage.removeItem("facepass_refresh_token");
       localStorage.removeItem("persist:root"); // Clear persisted state if using redux-persist
 
     },
