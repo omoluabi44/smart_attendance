@@ -229,7 +229,10 @@ export const facepassApi = apiSlice.injectEndpoints({
       }) => ({
         url: `lecturer/sessions/${sessionId}/attendance/image`,
         method: "POST",
-        body: { s3_key },
+        // threshold is sent explicitly: the backend's legacy route turns an
+        // omitted value into None, and scan_attendance_image() then raises
+        // float(None) -> HTTP 502. 85 is its DEFAULT_MATCH_THRESHOLD.
+        body: { s3_key, threshold: 85 },
       }),
       invalidatesTags: (result, error, { sessionId }) => [
         { type: "SessionDetail", id: sessionId },

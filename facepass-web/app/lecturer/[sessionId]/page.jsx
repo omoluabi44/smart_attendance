@@ -55,6 +55,15 @@ import {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+// Rekognition similarity threshold. Sent explicitly on every scan because the
+// merged backend's legacy image route does
+//   threshold = float(request.data.get('threshold') or 0) or None
+// (facepass_integration/legacy_views.py) and then passes that None into
+// scan_attendance_image(), whose `FaceMatchThreshold=float(threshold)` raises
+// "float() argument must be a string or a real number, not 'NoneType'" -> 502.
+// 85 is the backend's own DEFAULT_MATCH_THRESHOLD.
+const MATCH_THRESHOLD = 85;
+
 export default function SessionControlRoom() {
   const { sessionId } = useParams();
   const dispatch = useDispatch();
@@ -284,7 +293,7 @@ export default function SessionControlRoom() {
       if (mode === "image") {
         const res = await axios.post(
           `${API_URL}lecturer/sessions/${sessionId}/attendance/image`,
-          { s3_key },
+          { s3_key, threshold: MATCH_THRESHOLD },
           {
             headers: { Authorization: `Bearer ${user.access_token}` },
             signal: controller.signal,
@@ -1803,26 +1812,28 @@ function SettingsModal({
 }
 
 function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
+  // Colours are the *light* tints of each state: these sit on the brand-blue
+  // card, where the 400-weight originals were too low-contrast.
   const stageConfig = {
     uploading: {
       icon: CloudUpload,
       label: "UPLOADING TO CLOUD",
-      color: "text-blue-400",
+      color: "text-blue-100",
     },
     processing: {
       icon: Cpu,
       label: "MATCHING ATTENDANCE",
-      color: "text-blue-400",
+      color: "text-blue-100",
     },
     done: {
       icon: CheckCircle2,
       label: "ATTENDANCE VERIFIED",
-      color: "text-emerald-400",
+      color: "text-emerald-100",
     },
     error: {
       icon: XCircle,
       label: "ATTENDANCE FAILED",
-      color: "text-rose-400",
+      color: "text-rose-100",
     },
   };
 
@@ -1840,10 +1851,15 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
         return (
           <div
             key={job.id}
+            role={job.stage === "error" ? "alert" : "status"}
+            aria-live={job.stage === "error" ? "assertive" : "polite"}
             className="bg-blue-500 text-white rounded-2xl shadow-2xl border border-blue-600 overflow-hidden"
           >
             <div className="p-4 flex items-center gap-3 border-b border-blue-600">
-              <div className="p-2 rounded-xl bg-white/15 border border-white/25">
+              <div
+                aria-hidden="true"
+                className="p-2 rounded-xl bg-white/15 border border-white/25"
+              >
                 <StageIcon
                   className={`h-4 w-4 ${cfg.color} ${
                     isActive ? "animate-pulse" : ""
@@ -1851,19 +1867,27 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                 />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-sans font-bold text-white truncate">
+                <p
+                  className="text-xs font-sans font-bold text-white truncate"
+                  title={job.fileName}
+                >
                   {job.fileName}
                 </p>
-                <p className={`text-[10px] font-sans ${cfg.color}`}>
+                <p className={`text-[11px] font-sans font-semibold ${cfg.color}`}>
                   {cfg.label}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onRemove(job.id)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white/15 hover:bg-white/25 border border-white/25 rounded-lg text-[11px] font-semibold text-white transition"
+                aria-label={
+                  isActive
+                    ? `Cancel attendance scan for ${job.fileName}`
+                    : `Dismiss notification for ${job.fileName}`
+                }
+                className="inline-flex items-center justify-center gap-1 px-3 py-2 min-h-[44px] min-w-[44px] bg-white/15 hover:bg-white/25 border border-white/25 rounded-lg text-xs font-semibold text-white transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" aria-hidden="true" />
                 <span>{isActive ? "Cancel" : "Close"}</span>
               </button>
             </div>
@@ -1873,9 +1897,16 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
               <div className="grid grid-cols-3 gap-1.5">
                 <div className="h-1.5 rounded-full bg-white/25 overflow-hidden">
                   <div
+                    role="progressbar"
+                    aria-label="Upload progress"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={
+                      job.stage === "uploading" ? job.uploadProgress : 100
+                    }
                     className={`h-full transition-all ${
                       job.stage === "error" && job.failedStep === "upload"
-                        ? "bg-rose-400"
+                        ? "bg-rose-300"
                         : "bg-white"
                     }`}
                     style={{
@@ -1890,6 +1921,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                   />
                 </div>
                 <div
+                  aria-hidden="true"
                   className={`h-1.5 rounded-full ${
                     job.stage === "error" && job.failedStep === "presign"
                       ? "bg-rose-500"
@@ -1901,11 +1933,12 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                   }`}
                 />
                 <div
+                  aria-hidden="true"
                   className={`h-1.5 rounded-full ${
                     job.stage === "done"
-                      ? "bg-emerald-400"
+                      ? "bg-emerald-300"
                       : job.stage === "error"
-                      ? "bg-rose-500"
+                      ? "bg-rose-300"
                       : "bg-white/20"
                   }`}
                 />
@@ -1946,20 +1979,24 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
 
               {job.stage === "error" && job.error && (
                 <div className="space-y-2">
-                  <p className="text-xs font-sans text-white bg-rose-600/40 border border-rose-300/40 px-3 py-2 rounded-lg">
+                  <p className="text-xs font-sans text-rose-50 bg-rose-950 border border-rose-300/60 px-3 py-2 rounded-lg">
                     {job.error}
                   </p>
                   {onRetry && (
                     <button
                       type="button"
                       onClick={() => onRetry(job.id)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-600 text-xs font-bold transition shadow-md shadow-blue-950/20"
+                      aria-describedby={`retry-help-${job.id}`}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold transition shadow-md shadow-blue-950/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       Retry scan (same capture)
                     </button>
                   )}
-                  <p className="text-[10px] font-sans text-blue-100/80 text-center leading-snug">
+                  <p
+                    id={`retry-help-${job.id}`}
+                    className="text-[11px] font-sans text-blue-50 text-center leading-snug"
+                  >
                     Re-sends the photo/video you already took — no need to
                     record again.
                   </p>
