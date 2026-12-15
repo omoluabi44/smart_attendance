@@ -16,6 +16,7 @@ import {
   Play,
   Square,
   RotateCcw,
+  Loader2,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { useLiveFaceDetector } from "@/app/lib/useLiveFaceDetector";
@@ -56,6 +57,24 @@ export default function VisionScannerModal({
 
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
+
+  // Single-shot submit guard. Two taps on "Run Scan" land a few ms apart, and
+  // React state has not re-rendered by then, so a ref — not state — decides
+  // whether a second request is allowed to leave the device.
+  const submitLockRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const beginSubmit = () => {
+    if (submitLockRef.current) return false;
+    submitLockRef.current = true;
+    setSubmitting(true);
+    return true;
+  };
+
+  const releaseSubmit = () => {
+    submitLockRef.current = false;
+    setSubmitting(false);
+  };
 
   // Store a padded high-res portrait tile whenever a green face is captured during live recording
   const handleGreenFaceCaptured = useCallback((faceInfo, videoEl) => {
@@ -352,6 +371,15 @@ export default function VisionScannerModal({
     };
   }, [capturedPreviewUrl]);
 
+  // The modal stays mounted while closed (it renders null), so re-arm the
+  // guard each time it closes — otherwise the next scan would be refused.
+  useEffect(() => {
+    if (!isOpen) {
+      submitLockRef.current = false;
+      setSubmitting(false);
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleToggleFacingMode = () => {
@@ -374,9 +402,16 @@ export default function VisionScannerModal({
   // Build composite image from all green faces captured during live recording (or current frame fallback)
   const buildCaptureAndFinish = (autoSubmit = false) => {
     if (!canvasRef.current) return;
+    // Lock before any canvas work: a double tap must not build (and submit) a
+    // second capture. Only the one-tap "Run Scan" path locks; "Preview" must
+    // stay available.
+    if (autoSubmit && !beginSubmit()) return;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) {
+      if (autoSubmit) releaseSubmit();
+      return;
+    }
 
     const tiles = Array.from(capturedFaceTilesRef.current.values());
     const finalGreenCount =
@@ -409,6 +444,7 @@ export default function VisionScannerModal({
       canvas.height = video.videoHeight || 720;
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     } else {
+      if (autoSubmit) releaseSubmit();
       return;
     }
 
@@ -422,6 +458,7 @@ export default function VisionScannerModal({
       (blob) => {
         if (!blob) {
           toast.error("Failed to finalize live capture");
+          if (autoSubmit) releaseSubmit();
           return;
         }
         const fileName = `live_scan_${courseID}_${Date.now()}.jpg`;
@@ -462,6 +499,7 @@ export default function VisionScannerModal({
 
   const handleSubmitCapturedFrame = () => {
     if (!capturedBlob) return;
+    if (!beginSubmit()) return; // ignore the second tap
     onStartScan(capturedBlob, "image");
     handleRetake();
     onClose();
@@ -473,6 +511,7 @@ export default function VisionScannerModal({
     setDragActive(false);
     const file = e.dataTransfer?.files?.[0];
     if (!file) return;
+    if (!beginSubmit()) return;
     const isVideo = file.type.startsWith("video/");
     onStartScan(file, isVideo ? "video" : "image");
     onClose();
@@ -480,7 +519,7 @@ export default function VisionScannerModal({
 
   const handleFileInput = (e, mode) => {
     const file = e.target.files?.[0];
-    if (file) {
+    if (file && beginSubmit()) {
       onStartScan(file, mode);
       onClose();
     }
@@ -895,13 +934,21 @@ export default function VisionScannerModal({
                     <button
                       type="button"
                       onClick={handleSubmitCapturedFrame}
-                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[44px] rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold transition"
+                      disabled={submitting}
+                      aria-busy={submitting}
+                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[44px] rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:bg-slate-700 disabled:text-slate-300 disabled:cursor-not-allowed text-slate-950 text-xs font-bold transition"
                     >
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      {submitting ? (
+                        <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      )}
                       <span>
-                        Run Scan ({capturedStats?.greenFaces ?? 0}{" "}
-                        Captured Face
-                        {(capturedStats?.greenFaces ?? 0) === 1 ? "" : "s"})
+                        {submitting
+                          ? "Submitting…"
+                          : `Run Scan (${capturedStats?.greenFaces ?? 0} Captured Face${
+                              (capturedStats?.greenFaces ?? 0) === 1 ? "" : "s"
+                            })`}
                       </span>
                     </button>
                   </>
@@ -942,11 +989,19 @@ export default function VisionScannerModal({
                     <button
                       type="button"
                       onClick={() => buildCaptureAndFinish(true)}
-                      className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 min-h-[44px] rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold transition shadow-lg shadow-cyan-400/20"
+                      disabled={submitting}
+                      aria-busy={submitting}
+                      className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 min-h-[44px] rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:bg-slate-700 disabled:text-slate-300 disabled:cursor-not-allowed text-slate-950 text-xs font-bold transition shadow-lg shadow-cyan-400/20"
                     >
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      {submitting ? (
+                        <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      )}
                       <span>
-                        {capturedGreenFaces > 0
+                        {submitting
+                          ? "Submitting…"
+                          : capturedGreenFaces > 0
                           ? `Run Scan (${capturedGreenFaces} Face${
                               capturedGreenFaces === 1 ? "" : "s"
                             } Captured)`

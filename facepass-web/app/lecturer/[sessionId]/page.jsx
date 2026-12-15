@@ -107,9 +107,21 @@ export default function SessionControlRoom() {
   // Keeps the captured frame/video in memory so a failed job can be retried
   // without making the lecturer walk back into the classroom and re-record.
   const jobFilesRef = useRef({});
+  const lastSubmitRef = useRef({ name: null, at: 0 });
 
   const startAttendanceJob = (file, mode) => {
-    const jobId = Date.now().toString();
+    // Backstop against a double submit reaching the network twice (the scanner
+    // modal also locks its button): the same capture can never start two jobs.
+    const now = Date.now();
+    if (
+      lastSubmitRef.current.name === file.name &&
+      now - lastSubmitRef.current.at < 4000
+    ) {
+      return;
+    }
+    lastSubmitRef.current = { name: file.name, at: now };
+
+    const jobId = now.toString();
     const newJob = {
       id: jobId,
       fileName: file.name,
