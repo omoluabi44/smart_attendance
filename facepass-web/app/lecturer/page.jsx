@@ -717,12 +717,12 @@ export default function LecturerDashboard() {
             </div>
 
             {/* Live 75% Threshold Calculation Box */}
-            <div className="p-3.5 rounded-xl bg-obsidian-950 text-white border border-obsidian-700 flex items-center justify-between gap-2">
+            <div className="p-3.5 rounded-xl bg-blue-500 text-white border border-blue-600 flex items-center justify-between gap-2">
               <div>
-                <span className="text-[10px] font-sans text-blue-400 uppercase block">
+                <span className="text-[10px] font-sans text-blue-100 uppercase block">
                   75% ATTENDANCE ELIGIBILITY THRESHOLD
                 </span>
-                <span className="text-xs text-slate-300">
+                <span className="text-xs text-blue-100">
                   Students must attend at least{" "}
                   <strong className="text-white font-sans">
                     {requiredLecturesPreview} of {totalClasses || 0}
@@ -730,7 +730,7 @@ export default function LecturerDashboard() {
                   lectures to qualify for exams.
                 </span>
               </div>
-              <ScanFace className="w-5 h-5 text-blue-400 shrink-0" />
+              <ScanFace className="w-5 h-5 text-white shrink-0" />
             </div>
 
             <div className="pt-2 flex items-center justify-end gap-2">
@@ -759,7 +759,7 @@ export default function LecturerDashboard() {
 function Modal({ badge, title, subtitle, onClose, children }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-obsidian-950/60 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-blue-950/70 backdrop-blur-xs p-0 sm:p-4"
       onClick={onClose}
     >
       <div

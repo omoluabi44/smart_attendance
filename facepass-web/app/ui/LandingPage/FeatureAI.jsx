@@ -3,10 +3,10 @@ import { Bot, ArrowRight, FileText, CheckCircle } from 'lucide-react';
 
 const FeatureAI = () => {
   return (
-    <section className="py-24 bg-black relative overflow-hidden">
+    <section className="py-24 bg-blue-600 relative overflow-hidden">
       {/* Background Matrix/Grid */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#3341551a_1px,transparent_1px),linear-gradient(to_bottom,#3341551a_1px,transparent_1px)] bg-[size:40px_40px]"></div>
-      <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-black via-transparent to-black"></div>
+      <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-blue-600 via-transparent to-blue-600"></div>
 
       <div className="container relative mx-auto px-6 lg:px-12 z-10">
         <div className="flex flex-col items-center text-center mb-16">
@@ -32,8 +32,8 @@ const FeatureAI = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
             
             {/* Step 1: Input */}
-            <div className="bg-slate-900/80 backdrop-blur-md p-6 rounded-2xl border border-slate-800 text-center relative z-10">
-              <div className="w-16 h-16 mx-auto bg-slate-800 rounded-full flex items-center justify-center mb-4 border border-slate-700">
+            <div className="bg-blue-500/80 backdrop-blur-md p-6 rounded-2xl border border-blue-300/30 text-center relative z-10">
+              <div className="w-16 h-16 mx-auto bg-blue-400/30 rounded-full flex items-center justify-center mb-4 border border-blue-300/40">
                 <FileText className="text-slate-400" />
               </div>
               <h4 className="text-white font-bold">Your Rough Notes</h4>
@@ -51,7 +51,7 @@ const FeatureAI = () => {
             </div>
 
             {/* Step 3: Output */}
-            <div className="bg-slate-900/80 backdrop-blur-md p-6 rounded-2xl border border-indigo-500/50 shadow-[0_0_30px_rgba(79,70,229,0.15)] text-center relative z-10">
+            <div className="bg-blue-500/80 backdrop-blur-md p-6 rounded-2xl border border-indigo-500/50 shadow-[0_0_30px_rgba(79,70,229,0.15)] text-center relative z-10">
               <div className="w-16 h-16 mx-auto bg-indigo-900/50 rounded-full flex items-center justify-center mb-4 border border-indigo-500">
                 <CheckCircle className="text-indigo-400" />
               </div>

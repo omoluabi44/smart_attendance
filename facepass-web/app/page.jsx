@@ -229,10 +229,10 @@ export default function FacePassLanding() {
 
       {/* Security */}
       <section id="privacy" className="py-14 sm:py-20 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
-        <div className="rounded-2xl sm:rounded-3xl bg-obsidian-950 text-white p-6 sm:p-10 border border-obsidian-700 relative overflow-hidden">
-          <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 bg-blue-500/15 rounded-full blur-3xl" />
+        <div className="rounded-2xl sm:rounded-3xl bg-blue-500 text-white p-6 sm:p-10 border border-blue-600 relative overflow-hidden">
+          <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
           <div className="max-w-xl space-y-4 relative z-10">
-            <div className="inline-flex items-center gap-2 text-blue-300">
+            <div className="inline-flex items-center gap-2 text-blue-50">
               <LockClosedIcon className="w-4 h-4" />
               <span className={`${inter.className} text-xs uppercase tracking-wider font-semibold`}>
                 Privacy
@@ -241,12 +241,12 @@ export default function FacePassLanding() {
             <h2 className={`${montserrat.className} text-2xl sm:text-3xl font-extrabold tracking-tight`}>
               Faces are processed in the cloud.
             </h2>
-            <p className="text-slate-300 text-sm sm:text-base">
+            <p className="text-blue-50 text-sm sm:text-base">
               Nothing is stored on your device.
             </p>
             <Link
               href={ctaHref}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm transition-all shadow-lg shadow-blue-500/25"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-blue-50 text-blue-600 font-semibold text-sm transition-all shadow-lg shadow-blue-950/20"
             >
               {ctaLabel}
               <ArrowRightIcon className="w-4 h-4" />

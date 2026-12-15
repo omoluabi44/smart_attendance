@@ -82,7 +82,7 @@ const FeatureLectureNotes = () => {
 
             {/* Visual: Text Lines */}
             <div className="space-y-3 px-2">
-              <div className="h-3 w-3/4 bg-slate-900 rounded-full"></div>
+              <div className="h-3 w-3/4 bg-blue-500/30 rounded-full"></div>
               <div className="h-2 w-full bg-slate-100 rounded-full"></div>
               <div className="h-2 w-full bg-slate-100 rounded-full"></div>
               <div className="h-2 w-2/3 bg-slate-100 rounded-full"></div>

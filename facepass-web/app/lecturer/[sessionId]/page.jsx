@@ -457,7 +457,7 @@ export default function SessionControlRoom() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-obsidian-950 text-blue-400 flex items-center justify-center animate-pulse">
+        <div className="w-10 h-10 rounded-xl bg-blue-500 text-white flex items-center justify-center animate-pulse">
           <ScanFace className="w-5 h-5" />
         </div>
         <div className="text-xs font-sans uppercase tracking-wider text-slate-500">
@@ -638,7 +638,7 @@ export default function SessionControlRoom() {
             </Link>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="px-2 py-0.5 rounded bg-obsidian-950 text-white font-sans text-[11px] sm:text-xs font-bold">
+                <span className="px-2 py-0.5 rounded bg-blue-500 text-white font-sans text-[11px] sm:text-xs font-bold">
                   {session.courseID}
                 </span>
                 <span className="text-[11px] sm:text-xs font-sans text-slate-500 truncate">
@@ -669,7 +669,7 @@ export default function SessionControlRoom() {
               {user?.role === "admin" && (
                 <Link
                   href="/admin"
-                  className="inline-flex items-center gap-1.5 bg-obsidian-950 hover:bg-slate-800 text-white px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl font-semibold text-xs transition shrink-0"
+                  className="inline-flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 text-white px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl font-semibold text-xs transition shrink-0"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
                   <span>Admin</span>
@@ -976,7 +976,7 @@ export default function SessionControlRoom() {
                   >
                     <div className="px-4 sm:px-6 py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="w-2 h-2 rounded-full bg-obsidian-950 shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
                         <span className="font-sans text-xs font-bold uppercase tracking-wider text-slate-800 truncate">
                           DEPARTMENT // {dept}
                         </span>
@@ -1223,7 +1223,7 @@ export default function SessionControlRoom() {
                 >
                   <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
                     <div className="flex items-center gap-2.5 sm:gap-3">
-                      <span className="px-2.5 py-1 rounded-lg bg-obsidian-950 text-white font-sans text-xs font-bold">
+                      <span className="px-2.5 py-1 rounded-lg bg-blue-500 text-white font-sans text-xs font-bold">
                         {day.date}
                       </span>
                       <span className="text-xs font-sans text-slate-600">
@@ -1463,7 +1463,7 @@ export default function SessionControlRoom() {
                               e.stopPropagation();
                               handleOpenStudentAudit(s);
                             }}
-                            className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-sans text-[11px] font-semibold hover:bg-slate-700"
+                            className="px-3 py-1.5 rounded-lg bg-blue-500 text-white font-sans text-[11px] font-semibold hover:bg-blue-600"
                           >
                             View Record
                           </button>
@@ -1529,7 +1529,7 @@ export default function SessionControlRoom() {
                                   e.stopPropagation();
                                   handleOpenStudentAudit(s);
                                 }}
-                                className="px-3 py-1 rounded-lg bg-slate-900 text-white font-sans text-[11px] hover:bg-slate-700"
+                                className="px-3 py-1 rounded-lg bg-blue-500 text-white font-sans text-[11px] hover:bg-blue-600"
                               >
                                 View Record
                               </button>
@@ -1676,7 +1676,7 @@ export default function SessionControlRoom() {
 function Modal({ badge, title, onClose, children }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-obsidian-950/60 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-blue-950/70 backdrop-blur-xs p-0 sm:p-4"
       onClick={onClose}
     >
       <div
@@ -1840,10 +1840,10 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
         return (
           <div
             key={job.id}
-            className="bg-obsidian-950 text-white rounded-2xl shadow-2xl border border-slate-800 overflow-hidden"
+            className="bg-blue-500 text-white rounded-2xl shadow-2xl border border-blue-600 overflow-hidden"
           >
-            <div className="p-4 flex items-center gap-3 border-b border-slate-800/80">
-              <div className="p-2 rounded-xl bg-slate-900 border border-slate-800">
+            <div className="p-4 flex items-center gap-3 border-b border-blue-600">
+              <div className="p-2 rounded-xl bg-white/15 border border-white/25">
                 <StageIcon
                   className={`h-4 w-4 ${cfg.color} ${
                     isActive ? "animate-pulse" : ""
@@ -1861,7 +1861,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
               <button
                 type="button"
                 onClick={() => onRemove(job.id)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 rounded-lg text-[11px] font-semibold text-slate-200 hover:text-white transition"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white/15 hover:bg-white/25 border border-white/25 rounded-lg text-[11px] font-semibold text-white transition"
               >
                 <X className="h-3.5 w-3.5" />
                 <span>{isActive ? "Cancel" : "Close"}</span>
@@ -1871,12 +1871,12 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
             {/* 3-Step Telemetry Bar — the segment that failed turns red */}
             <div className="p-4 space-y-3">
               <div className="grid grid-cols-3 gap-1.5">
-                <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div className="h-1.5 rounded-full bg-white/25 overflow-hidden">
                   <div
                     className={`h-full transition-all ${
                       job.stage === "error" && job.failedStep === "upload"
-                        ? "bg-rose-500"
-                        : "bg-blue-500"
+                        ? "bg-rose-400"
+                        : "bg-white"
                     }`}
                     style={{
                       width:
@@ -1894,10 +1894,10 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                     job.stage === "error" && job.failedStep === "presign"
                       ? "bg-rose-500"
                       : job.stage === "processing"
-                      ? "bg-blue-400 animate-pulse"
+                      ? "bg-white/80 animate-pulse"
                       : job.stage === "done"
-                      ? "bg-blue-400"
-                      : "bg-slate-800"
+                      ? "bg-white/80"
+                      : "bg-white/20"
                   }`}
                 />
                 <div
@@ -1906,15 +1906,15 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                       ? "bg-emerald-400"
                       : job.stage === "error"
                       ? "bg-rose-500"
-                      : "bg-slate-800"
+                      : "bg-white/20"
                   }`}
                 />
               </div>
 
               {job.stage === "done" && job.results && (
                 <div className="grid grid-cols-3 gap-2 text-center pt-1">
-                  <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
-                    <span className="block text-[9px] font-sans text-slate-400">
+                  <div className="p-2 rounded-lg bg-white/15 border border-white/25">
+                    <span className="block text-[9px] font-sans text-blue-100">
                       DETECTED
                     </span>
                     <span className="font-sans text-xs font-bold text-white">
@@ -1923,19 +1923,19 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                         0}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
-                    <span className="block text-[9px] font-sans text-slate-400">
+                  <div className="p-2 rounded-lg bg-white/15 border border-white/25">
+                    <span className="block text-[9px] font-sans text-blue-100">
                       MATCHED
                     </span>
-                    <span className="font-sans text-xs font-bold text-emerald-400">
+                    <span className="font-sans text-xs font-bold text-emerald-100">
                       {job.results.unique_faces_recognized ?? 0}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
-                    <span className="block text-[9px] font-sans text-slate-400">
+                  <div className="p-2 rounded-lg bg-white/15 border border-white/25">
+                    <span className="block text-[9px] font-sans text-blue-100">
                       NEW LOGS
                     </span>
-                    <span className="font-sans text-xs font-bold text-blue-400">
+                    <span className="font-sans text-xs font-bold text-blue-100">
                       {job.results.new_records ??
                         job.results.unique_faces_recognized ??
                         0}
@@ -1946,20 +1946,20 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
 
               {job.stage === "error" && job.error && (
                 <div className="space-y-2">
-                  <p className="text-xs font-sans text-rose-400 bg-rose-950/60 border border-rose-500/30 px-3 py-2 rounded-lg">
+                  <p className="text-xs font-sans text-white bg-rose-600/40 border border-rose-300/40 px-3 py-2 rounded-lg">
                     {job.error}
                   </p>
                   {onRetry && (
                     <button
                       type="button"
                       onClick={() => onRetry(job.id)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-bold transition shadow-md shadow-blue-500/20"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-600 text-xs font-bold transition shadow-md shadow-blue-950/20"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Retry scan (same capture)
                     </button>
                   )}
-                  <p className="text-[10px] font-sans text-slate-500 text-center leading-snug">
+                  <p className="text-[10px] font-sans text-blue-100/80 text-center leading-snug">
                     Re-sends the photo/video you already took — no need to
                     record again.
                   </p>
@@ -1971,12 +1971,12 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                   {flatStudents.slice(0, 4).map((s, i) => (
                     <div
                       key={i}
-                      className="flex items-center justify-between bg-slate-900/90 rounded-lg px-2.5 py-1.5 text-xs"
+                      className="flex items-center justify-between bg-white/15 rounded-lg px-2.5 py-1.5 text-xs"
                     >
-                      <span className="font-medium text-slate-200 truncate">
+                      <span className="font-medium text-white truncate">
                         {s.name}
                       </span>
-                      <span className="font-sans text-[10px] text-emerald-400">
+                      <span className="font-sans text-[10px] text-emerald-100">
                         {s.matric} ✓
                       </span>
                     </div>

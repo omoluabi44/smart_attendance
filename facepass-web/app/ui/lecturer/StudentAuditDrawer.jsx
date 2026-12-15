@@ -115,12 +115,12 @@ export default function StudentAuditDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-obsidian-950/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex justify-end bg-blue-950/70 backdrop-blur-xs">
       <div className="w-full max-w-xl bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col justify-between overflow-hidden animate-in slide-in-from-right duration-200">
         {/* Top Drawer Header */}
-        <div className="px-4 sm:px-6 py-4 sm:py-5 bg-obsidian-950 text-white flex items-center justify-between gap-3 border-b border-slate-800">
+        <div className="px-4 sm:px-6 py-4 sm:py-5 bg-blue-500 text-white flex items-center justify-between gap-3 border-b border-blue-600">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[10px] sm:text-[11px] font-sans text-blue-400 uppercase tracking-wider truncate">
+            <div className="flex items-center gap-2 text-[10px] sm:text-[11px] font-sans text-blue-50 uppercase tracking-wider truncate">
               <span>STUDENT ATTENDANCE RECORD</span>
             </div>
             <h2 className="text-base sm:text-lg font-bold text-white mt-0.5 truncate">
@@ -130,14 +130,14 @@ export default function StudentAuditDrawer({
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={handleDownloadStudentCSV}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-bold transition shadow-md shadow-blue-500/20"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl bg-white hover:bg-blue-50 text-blue-600 text-xs font-bold transition shadow-md shadow-blue-950/20"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
             </button>
             <button
               onClick={onClose}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+              className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition"
             >
               <X className="w-4 h-4" />
             </button>
@@ -150,7 +150,7 @@ export default function StudentAuditDrawer({
           <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200/80">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-obsidian-950 text-blue-400 font-sans font-bold text-sm flex items-center justify-center">
+                <div className="w-11 h-11 rounded-xl bg-white/20 text-white font-sans font-bold text-sm flex items-center justify-center">
                   {(student.name || "ST")
                     .split(" ")
                     .map((n) => n[0])

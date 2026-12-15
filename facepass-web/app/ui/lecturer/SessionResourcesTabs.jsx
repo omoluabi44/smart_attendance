@@ -200,7 +200,7 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
 
       {showAddModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-obsidian-950/60 backdrop-blur-xs p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-blue-950/70 backdrop-blur-xs p-0 sm:p-4"
           onClick={() => setShowAddModal(false)}
         >
           <div
@@ -467,47 +467,47 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
 
       {/* Analytics Drawer/Card if selected */}
       {(loadingAnalytics || selectedQuizAnalytics) && (
-        <div className="bg-obsidian-950 text-white rounded-2xl border border-slate-800 p-4 sm:p-6 relative">
+        <div className="bg-blue-500 text-white rounded-2xl border border-blue-600 p-4 sm:p-6 relative">
           <button
             onClick={() => setSelectedQuizAnalytics(null)}
-            className="absolute top-4 right-4 p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"
+            className="absolute top-4 right-4 p-1.5 rounded-lg bg-white/15 text-blue-50 hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
           {loadingAnalytics ? (
-            <div className="py-6 text-center text-xs font-sans text-blue-400 animate-pulse">
+            <div className="py-6 text-center text-xs font-sans text-blue-50 animate-pulse">
               LOADING GRADEBOOK...
             </div>
           ) : (
             <div>
-              <span className="text-[10px] font-sans text-blue-400 uppercase tracking-wider">
+              <span className="text-[10px] font-sans text-blue-50 uppercase tracking-wider">
                 QUIZ ANALYTICS // COURSEPASS SYNC
               </span>
               <h4 className="text-base sm:text-lg font-bold text-white mt-0.5 mb-4 pr-8">
                 {selectedQuizAnalytics.quiz_title}
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-2">
-                <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <span className="block text-[10px] font-sans text-slate-400">
+                <div className="p-3.5 rounded-xl bg-white/15 border border-white/25">
+                  <span className="block text-[10px] font-sans text-blue-100">
                     TOTAL SUBMISSIONS
                   </span>
                   <span className="text-xl font-sans font-bold text-white">
                     {selectedQuizAnalytics.total_submissions}
                   </span>
                 </div>
-                <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <span className="block text-[10px] font-sans text-slate-400">
+                <div className="p-3.5 rounded-xl bg-white/15 border border-white/25">
+                  <span className="block text-[10px] font-sans text-blue-100">
                     AVERAGE SCORE
                   </span>
                   <span className="text-xl font-sans font-bold text-emerald-400">
                     {Number(selectedQuizAnalytics.average_score || 0).toFixed(1)}%
                   </span>
                 </div>
-                <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <span className="block text-[10px] font-sans text-slate-400">
+                <div className="p-3.5 rounded-xl bg-white/15 border border-white/25">
+                  <span className="block text-[10px] font-sans text-blue-100">
                     SYNC CHANNEL
                   </span>
-                  <span className="text-sm font-sans font-bold text-blue-400">
+                  <span className="text-sm font-sans font-bold text-blue-50">
                     SYNC ACTIVE
                   </span>
                 </div>
@@ -520,7 +520,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
       {/* Schedule Quiz Modal */}
       {showCreateModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-obsidian-950/60 backdrop-blur-xs p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-blue-950/70 backdrop-blur-xs p-0 sm:p-4"
           onClick={() => setShowCreateModal(false)}
         >
           <div
@@ -819,22 +819,22 @@ export function TimetableAndNotificationsPanel({
         </div>
 
         {/* Automatic Reminder Banner */}
-        <div className="rounded-xl bg-obsidian-950 text-white p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-xl bg-blue-500 text-white p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-500/20 border border-blue-400/30 text-blue-400 shrink-0">
+            <div className="p-2 rounded-lg bg-white/20 border border-white/30 text-white shrink-0">
               <Bell className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-[11px] font-sans uppercase tracking-wider text-blue-400 font-bold">
+              <div className="text-[11px] font-sans uppercase tracking-wider text-blue-50 font-bold">
                 AUTOMATIC LECTURE REMINDERS ACTIVE
               </div>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-xs text-blue-50 mt-0.5">
                 Push notifications are automatically sent to you and enrolled mobile users before each scheduled class:
               </p>
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="px-2.5 py-1 rounded-md bg-blue-500/20 border border-blue-400/30 text-[11px] font-sans font-bold text-blue-300">
+            <span className="px-2.5 py-1 rounded-md bg-white/20 border border-white/30 text-[11px] font-sans font-bold text-blue-50">
               2 HRS
             </span>
             <span className="px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-[11px] font-sans font-bold text-emerald-300">
@@ -1073,9 +1073,9 @@ export function TimetableAndNotificationsPanel({
             <button
               type="submit"
               disabled={sendingPush}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] rounded-xl bg-obsidian-950 hover:bg-slate-800 disabled:bg-slate-300 text-white text-xs font-semibold transition shadow-md"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] rounded-xl bg-blue-500 hover:bg-blue-600 disabled:bg-slate-300 text-white text-xs font-semibold transition shadow-md"
             >
-              <Send className="w-3.5 h-3.5 text-blue-400" />
+              <Send className="w-3.5 h-3.5 text-white" />
               {sendingPush
                 ? "Pushing to Mobile Users..."
                 : "Push Notification to Mobile Users"}

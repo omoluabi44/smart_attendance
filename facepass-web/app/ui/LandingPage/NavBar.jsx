@@ -59,7 +59,7 @@ const Navbar = () => {
                     <div className="hidden md:block">
                         <Link 
                         href={id ? "/lecturer" : "/login"}
-                        className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition-all hover:scale-105">
+                        className="px-5 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold rounded-xl transition-all hover:scale-105">
                             {id ? "Dashboard" : "Sign In"}
                         </Link>
                     </div>

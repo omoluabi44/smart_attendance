@@ -20,7 +20,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right Side: Dashboard Preview */}
-      <div className="hidden lg:flex lg:w-[48%] bg-obsidian-950 border-l border-slate-800">
+      <div className="hidden lg:flex lg:w-[48%] bg-blue-600 border-l border-blue-700">
         <DashboardPreview mode="login" />
       </div>
     </main>

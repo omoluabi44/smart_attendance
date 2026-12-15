@@ -539,11 +539,11 @@ export default function VisionScannerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-obsidian-950/80 backdrop-blur-md p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-blue-950/85 backdrop-blur-md p-0 sm:p-4"
       onClick={handleCancelModal}
     >
       <div
-        className="relative w-full max-w-2xl max-h-[96dvh] sm:max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-obsidian-900 border border-slate-800 text-white shadow-2xl overflow-hidden pb-safe"
+        className="relative w-full max-w-2xl max-h-[96dvh] sm:max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-blue-950 border border-blue-800/60 text-white shadow-2xl overflow-hidden pb-safe"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Background Vision Grid */}
@@ -580,7 +580,7 @@ export default function VisionScannerModal({
 
         {/* Mode Selector Tabs — Live Attendance is First Option, Photo & Video are Last */}
         <div className="relative z-10 px-4 sm:px-6 pt-3 sm:pt-4 shrink-0">
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-2 p-1 rounded-xl bg-obsidian-950 border border-slate-800">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2 p-1 rounded-xl bg-blue-900 border border-blue-800/60">
             <button
               type="button"
               onClick={() => setScanTab("webcam")}
@@ -644,7 +644,7 @@ export default function VisionScannerModal({
                 className={`relative cursor-pointer rounded-2xl border-2 border-dashed p-6 sm:p-10 text-center transition-all ${
                   dragActive
                     ? "border-cyan-400 bg-cyan-500/10"
-                    : "border-slate-700 hover:border-cyan-400/60 bg-obsidian-950/70"
+                    : "border-slate-700 hover:border-cyan-400/60 bg-blue-900/70"
                 }`}
               >
                 <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center mx-auto mb-3 sm:mb-4 text-cyan-400">
@@ -704,7 +704,7 @@ export default function VisionScannerModal({
           {scanTab === "webcam" && (
             <div className="space-y-3 sm:space-y-4">
               {/* Live Camera Viewport with Real-Time Bounding Box Canvas */}
-              <div className="relative rounded-2xl overflow-hidden bg-obsidian-950 border border-slate-800 aspect-[3/4] sm:aspect-video flex items-center justify-center">
+              <div className="relative rounded-2xl overflow-hidden bg-blue-900 border border-blue-800/60 aspect-[3/4] sm:aspect-video flex items-center justify-center">
                 {/* Keep video element always mounted so videoRef.current is never null when stream starts */}
                 <video
                   ref={videoRef}
@@ -730,7 +730,7 @@ export default function VisionScannerModal({
                     {(cameraErrorCode === "NotAllowedError" ||
                       cameraErrorCode === "PermissionDeniedError" ||
                       cameraErrorCode === "SecurityError") && (
-                      <div className="text-left bg-slate-900/95 border border-slate-800 rounded-xl p-3.5 text-[11px] text-slate-300 space-y-2">
+                      <div className="text-left bg-blue-900/95 border border-blue-800/60 rounded-xl p-3.5 text-[11px] text-slate-300 space-y-2">
                         <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-800">
                           <span className="font-semibold text-cyan-300">
                             Why the popup didn&apos;t appear on Retry:
@@ -842,7 +842,7 @@ export default function VisionScannerModal({
                       <button
                         type="button"
                         onClick={handleCancelModal}
-                        className="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold transition"
+                        className="px-3.5 py-2 rounded-xl border border-slate-700 bg-blue-900 hover:bg-blue-800 text-blue-50 hover:text-white text-xs font-semibold transition"
                       >
                         Cancel
                       </button>
@@ -853,11 +853,11 @@ export default function VisionScannerModal({
                     <img
                       src={capturedPreviewUrl}
                       alt="Captured Classroom Snapshot"
-                      className="w-full h-full object-contain bg-obsidian-950"
+                      className="w-full h-full object-contain bg-blue-900"
                     />
                     {capturedStats && (
                       <div className="absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                        <div className="flex items-center gap-2 bg-obsidian-950/90 border border-slate-700 px-3 py-1.5 rounded-xl">
+                        <div className="flex items-center gap-2 bg-blue-900/90 border border-slate-700 px-3 py-1.5 rounded-xl">
                           <Users className="w-4 h-4 text-cyan-400" />
                           <span className="font-sans text-xs font-bold text-white">
                             TOTAL CAPTURED: {capturedStats.greenFaces}
@@ -881,7 +881,7 @@ export default function VisionScannerModal({
 
                     {/* Live HUD Overlay (Only Face Tracking Counter Retained) */}
                     <div className="absolute top-3 left-3 z-20 pointer-events-none">
-                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-obsidian-950/90 border border-cyan-400/50 shadow-lg">
+                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-900/90 border border-cyan-400/50 shadow-lg">
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                         <span className="font-sans text-xs font-bold text-white tracking-wide">
                           FACES DETECTED:{" "}

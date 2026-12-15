@@ -98,7 +98,7 @@ const DashboardGateModal = () => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-md">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-blue-950/50 backdrop-blur-md">
       <AnimatePresence mode="wait">
 
         {/* STEP 1: INITIAL SELECTION */}

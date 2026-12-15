@@ -47,12 +47,12 @@ const FeaturePQ = () => {
           </div>
 
           {/* Mode 3: Exam Mode */}
-          <div className="group bg-slate-900 p-8 rounded-[2rem] border border-slate-800 hover:border-red-500 transition-all hover:shadow-2xl hover:shadow-red-500/20 hover:-translate-y-2">
+          <div className="group bg-blue-500 p-8 rounded-[2rem] border border-blue-400/40 hover:border-red-500 transition-all hover:shadow-2xl hover:shadow-red-500/20 hover:-translate-y-2">
             <div className="w-14 h-14 bg-slate-800 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform border border-slate-700">
               <Clock className="text-red-500" size={28} />
             </div>
             <h3 className="text-2xl font-bold text-white mb-2">Exam Simulator</h3>
-            <p className="text-slate-400 mb-6 text-sm">Real conditions. Strict timer. No feedback until you submit. Are you actually ready?</p>
+            <p className="text-blue-50 mb-6 text-sm">Real conditions. Strict timer. No feedback until you submit. Are you actually ready?</p>
             {/* Timer UI */}
             <div className="flex items-center justify-center bg-slate-800 rounded-xl py-3 border border-red-500/30">
                <span className="font-sans text-red-400 font-bold text-lg animate-pulse">00:45:21</span>
