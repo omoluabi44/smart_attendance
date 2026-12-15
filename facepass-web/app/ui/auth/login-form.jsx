@@ -75,7 +75,11 @@ export default function LoginForm() {
       if (mustChange) {
         toast.info("Security requirement: Please update your temporary password to continue.");
         router.push("/change-password");
-      } else if (user.role === "admin" || user.role === "superuser") {
+      } else if (
+        ["admin", "super_admin", "superuser", "academics", "support"].includes(
+          user.role
+        )
+      ) {
         toast.success("Signed in as Administrator.");
         router.push("/admin");
       } else {

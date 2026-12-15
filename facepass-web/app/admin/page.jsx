@@ -69,18 +69,31 @@ function generateClientPassword(length = 10) {
     .join("");
 }
 
+// Roles that may open the FacePass admin console.
+const STAFF_ROLES = [
+  "admin",
+  "super_admin",
+  "superuser",
+  "engineer",
+  "accountant",
+  "marketing",
+  "content_ops",
+  "academics",
+  "support",
+];
+
 export default function AdminCommandCenter() {
   const dispatch = useDispatch();
   const router = useRouter();
   const user = useSelector((state) => state.user);
 
-  // Route Guard: require authenticated admin without pending forced password change
+  // Route Guard: require authenticated staff without pending forced password change
   useEffect(() => {
     if (!user?.isLoggedIn || !user?.access_token) {
       router.replace("/login");
     } else if (user?.must_change_password) {
       router.replace("/change-password");
-    } else if (user?.role !== "admin") {
+    } else if (!STAFF_ROLES.includes(user?.role)) {
       toast.error("Admin privileges required to access /admin.");
       router.replace("/lecturer");
     }
@@ -95,7 +108,7 @@ export default function AdminCommandCenter() {
   const isAuthorizedAdmin =
     user?.isLoggedIn &&
     user?.access_token &&
-    user?.role === "admin" &&
+    STAFF_ROLES.includes(user?.role) &&
     !user?.must_change_password;
 
   // Queries
