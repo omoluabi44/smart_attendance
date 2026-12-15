@@ -87,13 +87,16 @@ export default function AdminCommandCenter() {
   const router = useRouter();
   const user = useSelector((state) => state.user);
 
+  const canAdmin =
+    STAFF_ROLES.includes(user?.role) || Boolean(user?.can_access_admin);
+
   // Route Guard: require authenticated staff without pending forced password change
   useEffect(() => {
     if (!user?.isLoggedIn || !user?.access_token) {
       router.replace("/login");
     } else if (user?.must_change_password) {
       router.replace("/change-password");
-    } else if (!STAFF_ROLES.includes(user?.role)) {
+    } else if (!canAdmin) {
       toast.error("Admin privileges required to access /admin.");
       router.replace("/lecturer");
     }
@@ -102,13 +105,15 @@ export default function AdminCommandCenter() {
     user?.access_token,
     user?.must_change_password,
     user?.role,
+    user?.can_access_admin,
+    canAdmin,
     router,
   ]);
 
   const isAuthorizedAdmin =
     user?.isLoggedIn &&
     user?.access_token &&
-    STAFF_ROLES.includes(user?.role) &&
+    canAdmin &&
     !user?.must_change_password;
 
   // Queries
@@ -486,7 +491,7 @@ export default function AdminCommandCenter() {
         {/* ── 4 Executive Telemetry Cards ── */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/90 shadow-2xs flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-sans text-slate-400 uppercase">
+            <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-sans text-blue-100 uppercase">
               <span className="truncate">FACULTY &amp; ADMINS</span>
               <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />
             </div>
@@ -533,17 +538,17 @@ export default function AdminCommandCenter() {
             </div>
           </div>
 
-          <div className="bg-obsidian-950 text-white rounded-2xl p-3.5 sm:p-5 border border-obsidian-700 shadow-sm flex flex-col justify-between relative overflow-hidden">
+          <div className="bg-blue-500 text-white rounded-2xl p-3.5 sm:p-5 border border-blue-600 shadow-sm flex flex-col justify-between relative overflow-hidden">
             <div className="absolute inset-0 bg-vision-grid-dark opacity-30 pointer-events-none" />
-            <div className="relative z-10 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-sans text-blue-400 uppercase">
+            <div className="relative z-10 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-sans text-blue-100 uppercase">
               <span className="truncate">STUDENTS &amp; SCANS</span>
-              <ScanFace className="w-4 h-4 text-blue-400 shrink-0" />
+              <ScanFace className="w-4 h-4 text-white shrink-0" />
             </div>
             <div className="relative z-10 mt-3 sm:mt-4 flex flex-wrap items-baseline justify-between gap-1.5">
               <span className="text-2xl sm:text-3xl font-bold font-sans tracking-tight text-white">
                 {loadingOverview ? "—" : overview?.total_students || 0}
               </span>
-              <span className="text-[10px] font-sans text-blue-300 bg-blue-500/15 border border-blue-400/30 px-1.5 sm:px-2 py-0.5 rounded">
+              <span className="text-[10px] font-sans text-blue-50 bg-white/15 border border-white/30 px-1.5 sm:px-2 py-0.5 rounded">
                 {overview?.total_attendance_logs || 0} LOGS
               </span>
             </div>
@@ -583,7 +588,7 @@ export default function AdminCommandCenter() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowSessionModal(true)}
-                className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 bg-obsidian-950 hover:bg-slate-800 text-white px-4 py-2.5 sm:py-2 rounded-xl font-semibold text-xs transition"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2.5 sm:py-2 rounded-xl font-semibold text-xs transition"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Session</span>
@@ -697,7 +702,7 @@ export default function AdminCommandCenter() {
                               <div className="font-semibold text-sm text-slate-900 flex items-center gap-1.5 flex-wrap">
                                 <span className="truncate">{u.name}</span>
                                 {isSelf && (
-                                  <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white font-sans text-[9px]">
+                                  <span className="px-1.5 py-0.5 rounded bg-blue-500 text-white font-sans text-[9px]">
                                     YOU
                                   </span>
                                 )}
@@ -739,7 +744,7 @@ export default function AdminCommandCenter() {
                               }
                               className={`flex-1 font-sans text-xs font-semibold uppercase rounded-xl px-3 py-2 border outline-none cursor-pointer ${
                                 u.role === "admin"
-                                  ? "bg-obsidian-950 text-white border-obsidian-950"
+                                  ? "bg-blue-500 text-white border-blue-500"
                                   : u.role === "lecturer"
                                   ? "bg-blue-50 text-blue-700 border-blue-200"
                                   : "bg-slate-100 text-slate-700 border-slate-200"
@@ -809,7 +814,7 @@ export default function AdminCommandCenter() {
                                 <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                                   <span>{u.name}</span>
                                   {isSelf && (
-                                    <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white font-sans text-[9px]">
+                                    <span className="px-1.5 py-0.5 rounded bg-blue-500 text-white font-sans text-[9px]">
                                       YOU
                                     </span>
                                   )}
@@ -830,7 +835,7 @@ export default function AdminCommandCenter() {
                                   }
                                   className={`font-sans text-[11px] font-semibold uppercase rounded-lg px-2.5 py-1 border outline-none cursor-pointer ${
                                     u.role === "admin"
-                                      ? "bg-obsidian-950 text-white border-obsidian-950"
+                                      ? "bg-blue-500 text-white border-blue-500"
                                       : u.role === "lecturer"
                                       ? "bg-blue-50 text-blue-700 border-blue-200"
                                       : "bg-slate-100 text-slate-700 border-slate-200"
@@ -1037,7 +1042,7 @@ export default function AdminCommandCenter() {
                         <div className="flex items-center gap-2 pt-1">
                           <Link
                             href={`/lecturer/${s.id}`}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-obsidian-950 hover:bg-slate-800 text-white text-xs font-semibold transition"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition"
                           >
                             <span>Open Control Room</span>
                             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1143,7 +1148,7 @@ export default function AdminCommandCenter() {
                               <div className="inline-flex items-center gap-2">
                                 <Link
                                   href={`/lecturer/${s.id}`}
-                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-obsidian-950 hover:bg-slate-800 text-white text-xs font-semibold transition"
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition"
                                 >
                                   <span>Control Room</span>
                                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1441,8 +1446,8 @@ export default function AdminCommandCenter() {
           onClose={() => setCredentialCard(null)}
         >
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-obsidian-950 text-white border border-slate-800 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <div className="p-4 rounded-2xl bg-blue-500 text-white border border-blue-600 space-y-3">
+              <div className="flex items-center justify-between border-b border-blue-600 pb-2.5">
                 <div>
                   <div className="text-xs font-bold text-white">
                     {credentialCard.name}
@@ -1458,12 +1463,12 @@ export default function AdminCommandCenter() {
               </div>
 
               <div className="space-y-2 text-xs font-sans">
-                <div className="flex items-center justify-between bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800">
+                <div className="flex items-center justify-between bg-white/15 px-3 py-2 rounded-xl border border-white/25">
                   <div>
-                    <span className="text-[10px] text-slate-400 block">
+                    <span className="text-[10px] text-blue-100 block">
                       LOGIN EMAIL
                     </span>
-                    <span className="text-slate-100">
+                    <span className="text-white">
                       {credentialCard.email}
                     </span>
                   </div>
@@ -1472,7 +1477,7 @@ export default function AdminCommandCenter() {
                     onClick={() =>
                       copyToClipboard(credentialCard.email, "Email")
                     }
-                    className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300"
+                    className="p-1.5 rounded-lg hover:bg-white/25 text-white"
                   >
                     {copiedField === "Email" ? (
                       <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -1482,9 +1487,9 @@ export default function AdminCommandCenter() {
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800">
+                <div className="flex items-center justify-between bg-white/15 px-3 py-2 rounded-xl border border-white/25">
                   <div>
-                    <span className="text-[10px] text-slate-400 block">
+                    <span className="text-[10px] text-blue-100 block">
                       TEMPORARY PASSWORD
                     </span>
                     <span className="text-emerald-400 font-bold text-sm">
@@ -1499,7 +1504,7 @@ export default function AdminCommandCenter() {
                         "Temporary Password"
                       )
                     }
-                    className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300"
+                    className="p-1.5 rounded-lg hover:bg-white/25 text-white"
                   >
                     {copiedField === "Temporary Password" ? (
                       <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -1758,7 +1763,7 @@ export default function AdminCommandCenter() {
 function Modal({ badge, title, subtitle, onClose, children }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-obsidian-950/60 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-blue-950/70 backdrop-blur-xs p-0 sm:p-4"
       onClick={onClose}
     >
       <div

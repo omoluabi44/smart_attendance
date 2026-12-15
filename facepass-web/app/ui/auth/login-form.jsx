@@ -52,6 +52,7 @@ export default function LoginForm() {
           email: user.email,
           profile_url: user.profile_url || user.profile?.profile_image,
           role: user.role,
+          can_access_admin: Boolean(user.can_access_admin),
           must_change_password: mustChange,
           isLoggedIn: true,
         })
@@ -235,14 +236,14 @@ export default function LoginForm() {
         </div>
 
         {/* Mobile strip */}
-        <div className="mt-4 lg:hidden rounded-xl bg-obsidian-950 border border-slate-800 p-3.5 text-slate-300 flex items-center justify-between gap-3">
+        <div className="mt-4 lg:hidden rounded-xl bg-blue-500 border border-blue-600 p-3.5 text-blue-50 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
             <span className="text-[11px] font-medium truncate">
               CoursePass · FacePass
             </span>
           </div>
-          <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider shrink-0">
+          <span className="text-[10px] font-bold text-blue-50 uppercase tracking-wider shrink-0">
             SECURE
           </span>
         </div>

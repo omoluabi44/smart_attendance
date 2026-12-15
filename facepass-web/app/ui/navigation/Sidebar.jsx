@@ -31,6 +31,9 @@ export default function Sidebar({
   badges = {},
 }) {
   const isAdmin = user?.role === "admin" || role === "admin";
+  // Staff rights can be granted to a lecturer account; they keep the lecturer
+  // layout but should still be able to open the admin console.
+  const canAdmin = isAdmin || Boolean(user?.can_access_admin);
   const userInitials = (user?.name || user?.email || "U")
     .split(" ")
     .map((n) => n[0])
@@ -83,7 +86,7 @@ export default function Sidebar({
         </div>
 
         <div className="mt-3 flex items-center gap-1.5">
-          <span className="px-2 py-0.5 rounded-md bg-obsidian-950 text-white text-[10px] font-sans font-semibold tracking-wider">
+          <span className="px-2 py-0.5 rounded-md bg-blue-500 text-white text-[10px] font-sans font-semibold tracking-wider">
             {isAdmin ? "ADMINISTRATION" : "LECTURER"}
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/80 text-[10px] font-sans font-medium text-emerald-700">
@@ -207,7 +210,7 @@ export default function Sidebar({
               <ChevronRight className="w-3.5 h-3.5 text-white/80" />
             </Link>
 
-            {user?.role === "admin" && (
+            {canAdmin && (
               <Link
                 href="/admin"
                 onClick={() => setIsOpen(false)}
@@ -303,7 +306,7 @@ export default function Sidebar({
           {/* Backdrop */}
           <div
             onClick={() => setIsOpen(false)}
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-blue-950/40 backdrop-blur-xs transition-opacity"
           />
 
           {/* Slide-in Sidebar Panel */}

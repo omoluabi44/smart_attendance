@@ -10,6 +10,7 @@ const initialState = {
   profile_url: null,
   balance: null,
   role: 'student',
+  can_access_admin: false,
   must_change_password: false,
 }
 
@@ -26,6 +27,7 @@ const userSlice = createSlice({
       state.email = action.payload.email
       state.profile_url = action.payload.profile_url
       state.role = action.payload.role || 'student'
+      state.can_access_admin = Boolean(action.payload.can_access_admin)
       state.must_change_password = Boolean(action.payload.must_change_password)
     },
     logout: (state) => {
@@ -33,6 +35,7 @@ const userSlice = createSlice({
       state.id = null
       state.name = null
       state.access_token = null
+      state.can_access_admin = false
       state.must_change_password = false
       Cookies.remove("refresh_token_cookies");
       Cookies.remove("user_id")
