@@ -219,6 +219,7 @@ export default function SessionControlRoom() {
     const controller = new AbortController();
     jobControllersRef.current[jobId] = { controller, pollInterval: null };
     let failedStep = "presign";
+    let uploadOrigin = "the storage service";
     try {
       const fileType =
         file.type || (mode === "video" ? "video/mp4" : "image/jpeg");
@@ -235,6 +236,31 @@ export default function SessionControlRoom() {
         "Upload setup"
       );
       const { presigned_url, s3_key } = presignedRes.data;
+
+      // A browser only says "Network Error" when the upload target never
+      // answered: wrong host, plain HTTP on an HTTPS page (mixed content), or
+      // a bucket whose CORS does not list this origin. Name the target so the
+      // failure is diagnosable instead of a mystery.
+      try {
+        const target = new URL(presigned_url);
+        uploadOrigin = `${target.protocol}//${target.host}`;
+        if (target.protocol !== "https:") {
+          throw new Error(
+            `Storage URL from the API is ${uploadOrigin} — an HTTPS page cannot upload to plain HTTP (mixed content), so the browser blocks it.`
+          );
+        }
+      } catch (err) {
+        if (err instanceof TypeError) {
+          throw new Error(
+            `Storage URL from the API is not a valid URL: ${String(
+              presigned_url
+            ).slice(0, 60)}… (response fields: ${Object.keys(
+              presignedRes.data || {}
+            ).join(", ")})`
+          );
+        }
+        throw err;
+      }
 
       failedStep = "upload";
       await withNetworkRetry(
@@ -368,9 +394,9 @@ export default function SessionControlRoom() {
         ? `${status ? `HTTP ${status}: ` : ""}${serverMessage}`
         : status
         ? `${err.message || "Request failed"} (HTTP ${status})`
-        : `Network Error — no response from the ${
-            failedStep === "upload" ? "storage service" : "API"
-          }. Check your connection, then tap Retry.`;
+        : failedStep === "upload"
+        ? `Network Error — ${uploadOrigin} did not answer. Check your connection, then tap Retry. If it keeps failing, that storage host is blocking the upload (missing CORS rule or wrong bucket).`
+        : "Network Error — the API did not answer. Check your connection, then tap Retry.";
 
       const message = `${stepLabel}. ${detail}`;
       updateJob(jobId, { stage: "error", error: message, failedStep });
