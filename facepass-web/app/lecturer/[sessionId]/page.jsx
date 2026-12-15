@@ -38,6 +38,7 @@ import {
   Check,
   Calendar,
   Bell,
+  RotateCcw,
 } from "lucide-react";
 import Link from "next/link";
 import axios from "axios";
@@ -103,6 +104,9 @@ export default function SessionControlRoom() {
   const [attendanceJobs, setAttendanceJobs] = useState([]);
   const [intruderAlert, setIntruderAlert] = useState(null);
   const jobControllersRef = useRef({});
+  // Keeps the captured frame/video in memory so a failed job can be retried
+  // without making the lecturer walk back into the classroom and re-record.
+  const jobFilesRef = useRef({});
 
   const startAttendanceJob = (file, mode) => {
     const jobId = Date.now().toString();
@@ -114,9 +118,34 @@ export default function SessionControlRoom() {
       uploadProgress: 0,
       results: null,
       error: null,
+      failedStep: null, // presign | upload | recognize
     };
+    jobFilesRef.current[jobId] = { file, mode };
     setAttendanceJobs((prev) => [...prev, newJob]);
     runAttendancePipeline(jobId, file, mode);
+  };
+
+  // Re-runs the exact same capture after a failure (network drop, timeout, 5xx).
+  const retryAttendanceJob = (jobId) => {
+    const entry = jobFilesRef.current[jobId];
+    if (!entry) {
+      toast.error("That capture is no longer in memory — please record again.");
+      return;
+    }
+    const stale = jobControllersRef.current[jobId];
+    if (stale?.pollInterval) clearInterval(stale.pollInterval);
+    if (stale?.controller) stale.controller.abort();
+    delete jobControllersRef.current[jobId];
+
+    updateJob(jobId, {
+      stage: "uploading",
+      uploadProgress: 0,
+      results: null,
+      error: null,
+      failedStep: null,
+    });
+    toast.info("Retrying attendance scan…");
+    runAttendancePipeline(jobId, entry.file, entry.mode);
   };
 
   const updateJob = (jobId, updates) => {
@@ -136,6 +165,7 @@ export default function SessionControlRoom() {
       }
       delete jobControllersRef.current[jobId];
     }
+    delete jobFilesRef.current[jobId];
     setAttendanceJobs((prev) => {
       const target = prev.find((j) => j.id === jobId);
       if (
@@ -153,33 +183,64 @@ export default function SessionControlRoom() {
     refetchHistory();
   };
 
+  // Chrome/Safari report a dead socket (or a reused keep-alive connection that
+  // the phone killed while the camera was open) as a *CORS* failure: "Response
+  // to preflight request doesn't pass access control check". The server's CORS
+  // is fine, and browsers never retry a preflight themselves, so a single
+  // automatic resend on a fresh connection clears it. Safe here because both
+  // wrapped calls are side-effect free: presign only mints a URL, and the S3
+  // PUT merely re-uploads the same bytes.
+  const withNetworkRetry = async (request, label) => {
+    try {
+      return await request();
+    } catch (err) {
+      const isAbort =
+        axios.isCancel(err) || err?.name === "CanceledError";
+      if (isAbort || err?.response) throw err; // real HTTP error: don't retry
+      toast.info(`${label}: connection dropped, retrying…`);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      return await request();
+    }
+  };
+
   const runAttendancePipeline = async (jobId, file, mode) => {
     const controller = new AbortController();
     jobControllersRef.current[jobId] = { controller, pollInterval: null };
+    let failedStep = "presign";
     try {
       const fileType =
         file.type || (mode === "video" ? "video/mp4" : "image/jpeg");
-      const presignedRes = await axios.get(
-        `${API_URL}lecturer/sessions/${sessionId}/attendance/presigned-url`,
-        {
-          params: { file_name: file.name, file_type: fileType },
-          headers: { Authorization: `Bearer ${user.access_token}` },
-          signal: controller.signal,
-        }
+      const presignedRes = await withNetworkRetry(
+        () =>
+          axios.get(
+            `${API_URL}lecturer/sessions/${sessionId}/attendance/presigned-url`,
+            {
+              params: { file_name: file.name, file_type: fileType },
+              headers: { Authorization: `Bearer ${user.access_token}` },
+              signal: controller.signal,
+            }
+          ),
+        "Upload setup"
       );
       const { presigned_url, s3_key } = presignedRes.data;
 
-      await axios.put(presigned_url, file, {
-        headers: { "Content-Type": fileType },
-        signal: controller.signal,
-        onUploadProgress: (progressEvent) => {
-          const pct = progressEvent.total
-            ? Math.round((progressEvent.loaded * 100) / progressEvent.total)
-            : 50;
-          updateJob(jobId, { uploadProgress: pct });
-        },
-      });
+      failedStep = "upload";
+      await withNetworkRetry(
+        () =>
+          axios.put(presigned_url, file, {
+            headers: { "Content-Type": fileType },
+            signal: controller.signal,
+            onUploadProgress: (progressEvent) => {
+              const pct = progressEvent.total
+                ? Math.round((progressEvent.loaded * 100) / progressEvent.total)
+                : 50;
+              updateJob(jobId, { uploadProgress: pct });
+            },
+          }),
+        "Photo upload"
+      );
 
+      failedStep = "recognize";
       updateJob(jobId, { stage: "processing", uploadProgress: 100 });
 
       if (mode === "image") {
@@ -192,6 +253,7 @@ export default function SessionControlRoom() {
           }
         );
         updateJob(jobId, { stage: "done", results: res.data });
+        delete jobFilesRef.current[jobId];
         toast.success(
           `Attendance marked for ${res.data.unique_faces_recognized} students`
         );
@@ -230,6 +292,7 @@ export default function SessionControlRoom() {
             if (poll.data.status === "complete") {
               clearInterval(pollInterval);
               updateJob(jobId, { stage: "done", results: poll.data });
+              delete jobFilesRef.current[jobId];
               toast.success(
                 `Recognized ${poll.data.unique_faces_recognized} students from video`
               );
@@ -243,9 +306,11 @@ export default function SessionControlRoom() {
               clearInterval(pollInterval);
               updateJob(jobId, {
                 stage: "error",
-                error: "Video processing failed",
+                error:
+                  "Face recognition failed: the server could not process that video. Try a shorter clip or retry.",
+                failedStep: "recognize",
               });
-              toast.error("Video processing failed");
+              toast.error("Video processing failed — tap Retry.");
             }
           } catch (pollErr) {
             if (axios.isCancel(pollErr) || pollErr?.name === "CanceledError") {
@@ -253,8 +318,13 @@ export default function SessionControlRoom() {
               return;
             }
             clearInterval(pollInterval);
-            updateJob(jobId, { stage: "error", error: "Polling error" });
-            toast.error("Polling error");
+            updateJob(jobId, {
+              stage: "error",
+              error:
+                "Face recognition failed: the browser lost contact with the server while checking the results.",
+              failedStep: "recognize",
+            });
+            toast.error("Face recognition polling failed — tap Retry.");
           }
         }, 5000);
         if (jobControllersRef.current[jobId]) {
@@ -265,11 +335,34 @@ export default function SessionControlRoom() {
       if (axios.isCancel(err) || err?.name === "CanceledError") {
         return;
       }
-      updateJob(jobId, {
-        stage: "error",
-        error: err?.response?.data?.error || err.message || "Upload failed",
-      });
-      toast.error(err?.response?.data?.error || err.message || "Upload failed");
+
+      const status = err?.response?.status;
+      const serverMessage =
+        err?.response?.data?.error ||
+        err?.response?.data?.detail ||
+        err?.response?.data?.message;
+      const stepLabel =
+        failedStep === "presign"
+          ? "Could not start the upload"
+          : failedStep === "upload"
+          ? "Capture upload failed"
+          : "Face recognition failed";
+
+      // No `response` object at all means the request never reached (or its
+      // answer never came back from) the server: offline, flaky mobile data,
+      // the phone dropping sockets while the camera was in use, an ad/tracking
+      // blocker, or a CORS block. Retrying the same capture is the right move.
+      const detail = serverMessage
+        ? `${status ? `HTTP ${status}: ` : ""}${serverMessage}`
+        : status
+        ? `${err.message || "Request failed"} (HTTP ${status})`
+        : `Network Error — no response from the ${
+            failedStep === "upload" ? "storage service" : "API"
+          }. Check your connection, then tap Retry.`;
+
+      const message = `${stepLabel}. ${detail}`;
+      updateJob(jobId, { stage: "error", error: message, failedStep });
+      toast.error(message);
     }
   };
 
@@ -1535,6 +1628,7 @@ export default function SessionControlRoom() {
         <AttendanceProgressBanner
           jobs={attendanceJobs}
           onRemove={removeJob}
+          onRetry={retryAttendanceJob}
         />
       )}
     </div>
@@ -1670,7 +1764,7 @@ function SettingsModal({
   );
 }
 
-function AttendanceProgressBanner({ jobs, onRemove }) {
+function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
   const stageConfig = {
     uploading: {
       icon: CloudUpload,
@@ -1736,23 +1830,32 @@ function AttendanceProgressBanner({ jobs, onRemove }) {
               </button>
             </div>
 
-            {/* 3-Step Telemetry Bar */}
+            {/* 3-Step Telemetry Bar — the segment that failed turns red */}
             <div className="p-4 space-y-3">
               <div className="grid grid-cols-3 gap-1.5">
                 <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
                   <div
-                    className="h-full bg-blue-500 transition-all"
+                    className={`h-full transition-all ${
+                      job.stage === "error" && job.failedStep === "upload"
+                        ? "bg-rose-500"
+                        : "bg-blue-500"
+                    }`}
                     style={{
                       width:
                         job.stage === "uploading"
                           ? `${job.uploadProgress}%`
+                          : job.stage === "error" &&
+                            job.failedStep === "presign"
+                          ? "0%"
                           : "100%",
                     }}
                   />
                 </div>
                 <div
                   className={`h-1.5 rounded-full ${
-                    job.stage === "processing"
+                    job.stage === "error" && job.failedStep === "presign"
+                      ? "bg-rose-500"
+                      : job.stage === "processing"
                       ? "bg-blue-400 animate-pulse"
                       : job.stage === "done"
                       ? "bg-blue-400"
@@ -1804,9 +1907,25 @@ function AttendanceProgressBanner({ jobs, onRemove }) {
               )}
 
               {job.stage === "error" && job.error && (
-                <p className="text-xs font-sans text-rose-400 bg-rose-950/60 border border-rose-500/30 px-3 py-2 rounded-lg">
-                  {job.error}
-                </p>
+                <div className="space-y-2">
+                  <p className="text-xs font-sans text-rose-400 bg-rose-950/60 border border-rose-500/30 px-3 py-2 rounded-lg">
+                    {job.error}
+                  </p>
+                  {onRetry && (
+                    <button
+                      type="button"
+                      onClick={() => onRetry(job.id)}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-bold transition shadow-md shadow-blue-500/20"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Retry scan (same capture)
+                    </button>
+                  )}
+                  <p className="text-[10px] font-sans text-slate-500 text-center leading-snug">
+                    Re-sends the photo/video you already took — no need to
+                    record again.
+                  </p>
+                </div>
               )}
 
               {job.stage === "done" && flatStudents.length > 0 && (
