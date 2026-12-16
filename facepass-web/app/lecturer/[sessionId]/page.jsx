@@ -318,12 +318,17 @@ export default function SessionControlRoom() {
         delete jobFilesRef.current[jobId];
 
         if (recognised > 0) {
+          const offRoster =
+            data.off_roster_count ?? data.not_enrolled_face_ids?.length ?? 0;
           toast.success(
-            `Attendance marked for ${recognised} of ${detected} face(s) detected`
+            `Attendance marked for ${recognised} of ${detected} face(s) detected` +
+              (offRoster > 0
+                ? ` (${offRoster} not yet enrolled on this course — still marked)`
+                : "")
           );
         } else if (detected > 0) {
           toast.warn(
-            `${detected} face(s) detected, but none matched a student enrolled in this course.`
+            `${detected} face(s) detected, but none matched a known face in the FacePass directory.`
           );
         } else {
           toast.warn(
@@ -338,11 +343,11 @@ export default function SessionControlRoom() {
           setIntruderAlert(
             typeof data.unregistered_alert === "string"
               ? data.unregistered_alert
-              : `${detected - recognised} face(s) were detected but are not on this course's enrolled roster.`
+              : `${detected - recognised} face(s) were detected but do not match any face in the FacePass directory.`
           );
         } else if (detected > recognised) {
           setIntruderAlert(
-            `Notice: ${detected - recognised} face(s) in the classroom were not recognized on the enrolled course list.`
+            `Notice: ${detected - recognised} face(s) in the classroom could not be matched to a known face, so no attendance was recorded for them.`
           );
         } else if (unmatchedFaces || belowThreshold) {
           setIntruderAlert(
@@ -2033,7 +2038,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
               {noMatch && (
                 <p className="text-[11px] font-sans text-amber-50 bg-blue-950/40 border border-amber-300/50 px-3 py-2 rounded-lg">
                   {detectedCount > 0
-                    ? `${detectedCount} face(s) were detected, but none matched a student enrolled in this course. A student has to be biometrically enrolled before a scan can mark them.`
+                    ? `${detectedCount} face(s) were detected, but none matched a known face in the FacePass directory. A student becomes recognisable once their face is registered in the app — they do not need to be enrolled on this course for attendance to be marked.`
                     : "No faces were detected in that capture — retry with the camera steadier and every face clearly in frame."}
                 </p>
               )}
