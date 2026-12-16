@@ -39,7 +39,6 @@ import {
   Calendar,
   Bell,
   RotateCcw,
-  ClipboardList,
 } from "lucide-react";
 import Link from "next/link";
 import axios from "axios";
@@ -47,7 +46,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { logout } from "@/app/lib/features/user/userStore";
 import CPLogo from "@/app/ui/CPLogo";
 import VisionScannerModal from "@/app/ui/lecturer/VisionScannerModal";
-import AttendanceReviewModal from "@/app/ui/lecturer/AttendanceReviewModal";
 import StudentAuditDrawer from "@/app/ui/lecturer/StudentAuditDrawer";
 import {
   CourseMaterialsPanel,
@@ -120,12 +118,6 @@ export default function SessionControlRoom() {
   const jobFilesRef = useRef({});
   const lastSubmitRef = useRef({ name: null, at: 0 });
 
-  // Scan -> review -> take: a scan only recognises faces; the review panel
-  // holds the confirmed list until the lecturer presses Take Attendance.
-  const [reviewJobId, setReviewJobId] = useState(null);
-  const [takingReview, setTakingReview] = useState(false);
-  const reviewJob = attendanceJobs.find((j) => j.id === reviewJobId) || null;
-
   const startAttendanceJob = (file, mode) => {
     // Backstop against a double submit reaching the network twice (the scanner
     // modal also locks its button): the same capture can never start two jobs.
@@ -195,7 +187,6 @@ export default function SessionControlRoom() {
       delete jobControllersRef.current[jobId];
     }
     delete jobFilesRef.current[jobId];
-    setReviewJobId((prev) => (prev === jobId ? null : prev));
     setAttendanceJobs((prev) => {
       const target = prev.find((j) => j.id === jobId);
       if (
@@ -211,52 +202,6 @@ export default function SessionControlRoom() {
   const onAttendanceComplete = () => {
     refetchDashboard();
     refetchHistory();
-  };
-
-  // Persists the lecturer-confirmed list (face-matched + manually added) as a
-  // new AttendanceSession with one present-record per student. Nothing is
-  // written by the scan itself — only this action marks attendance.
-  const takeAttendance = async (jobId, students, onError) => {
-    if (!students || students.length === 0) return;
-    const job = attendanceJobs.find((j) => j.id === jobId);
-    setTakingReview(true);
-    try {
-      const res = await axios.post(
-        `${API_URL}lecturer/sessions/${sessionId}/attendance/take`,
-        {
-          students: students.map((s) => ({
-            student_id: s.student_id,
-            confidence: s.confidence ?? null,
-          })),
-          s3_key: job?.s3Key || "",
-          session_title: null,
-        },
-        { headers: { Authorization: `Bearer ${user.access_token}` } }
-      );
-      const data = res.data || {};
-      updateJob(jobId, {
-        stage: "done",
-        results: data,
-        matchedFaces: null,
-        s3Key: null,
-      });
-      delete jobFilesRef.current[jobId];
-      setReviewJobId(null);
-      toast.success(
-        data.message ||
-          `Attendance marked for ${data.marked_present_count} student(s).`
-      );
-      onAttendanceComplete();
-    } catch (err) {
-      const msg =
-        err?.response?.data?.error ||
-        err?.response?.data?.detail ||
-        "Take attendance failed. Please try again.";
-      if (onError) onError(msg);
-      toast.error(msg);
-    } finally {
-      setTakingReview(false);
-    }
   };
 
   // Chrome/Safari report a dead socket (or a reused keep-alive connection that
@@ -363,28 +308,25 @@ export default function SessionControlRoom() {
           : [];
         const detected = data.detected_faces ?? data.total_faces_detected ?? 0;
 
-        updateJob(jobId, {
-          stage: "review",
-          matchedFaces,
-          s3Key: s3_key,
-          results: null,
-          error: null,
-        });
-        setReviewJobId(jobId);
-
-        if (matchedFaces.length > 0) {
-          toast.success(
-            `${matchedFaces.length} face(s) matched — review the list, then take attendance.`
-          );
-        } else if (detected > 0) {
-          toast.info(
-            `${detected} face(s) detected but none matched — review the list or add students manually.`
-          );
-        } else {
-          toast.info(
-            "No faces were detected in that capture — you can still add students manually."
-          );
+        if (matchedFaces.length === 0 && detected === 0) {
+          toast.info("No faces detected — you can still add students manually.");
         }
+
+        // Scan -> review page: nothing is recorded here. The confirmed list
+        // (matched + manually added) is written by "Take attendance" there.
+        sessionStorage.setItem(
+          "fpAttendanceReview",
+          JSON.stringify({
+            sessionId,
+            fileName: file.name,
+            s3Key: s3_key,
+            matchedFaces,
+          })
+        );
+        setAttendanceJobs((prev) => prev.filter((j) => j.id !== jobId));
+        delete jobFilesRef.current[jobId];
+        delete jobControllersRef.current[jobId];
+        router.push(`/lecturer/${sessionId}/review`);
       } else {
         const res = await axios.post(
           `${API_URL}lecturer/sessions/${sessionId}/attendance/video`,
@@ -1698,17 +1640,6 @@ export default function SessionControlRoom() {
         onStartScan={startAttendanceJob}
       />
 
-      {/* ── Scan -> review -> take: confirm matched + manually added students ── */}
-      <AttendanceReviewModal
-        isOpen={!!reviewJob}
-        onClose={() => setReviewJobId(null)}
-        sessionId={sessionId}
-        accessToken={user.access_token}
-        job={reviewJob}
-        taking={takingReview}
-        onTakeAttendance={takeAttendance}
-      />
-
       {/* ── Slide-Over Student Audit Drawer (Fixes previous out-of-scope bug) ── */}
       <StudentAuditDrawer
         student={selectedStudent}
@@ -1932,20 +1863,15 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
       label: "MATCHING ATTENDANCE",
       color: "text-blue-100",
     },
-    review: {
-      icon: ClipboardList,
-      label: "REVIEWING CAPTURE",
-      color: "text-blue-100",
-    },
     done: {
       icon: CheckCircle2,
       label: "ATTENDANCE VERIFIED",
-      color: "text-emerald-100",
+      color: "text-white",
     },
     error: {
       icon: XCircle,
       label: "ATTENDANCE FAILED",
-      color: "text-rose-100",
+      color: "text-white",
     },
   };
 
@@ -1955,9 +1881,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
         const cfg = stageConfig[job.stage] || stageConfig.uploading;
         const StageIcon = cfg.icon;
         const isActive =
-          job.stage === "uploading" ||
-          job.stage === "processing" ||
-          job.stage === "review";
+          job.stage === "uploading" || job.stage === "processing";
         const flatStudents = job.results?.data
           ? Object.values(job.results.data).flat()
           : [];
@@ -1975,7 +1899,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
             0
           : 0;
         const noMatch = job.stage === "done" && matchedCount === 0;
-        const stageColor = noMatch ? "text-amber-100" : cfg.color;
+        const stageColor = "text-white";
         const stageLabel = noMatch ? "NO STUDENTS MATCHED" : cfg.label;
 
         return (
@@ -1983,10 +1907,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
             key={job.id}
             role={job.stage === "error" ? "alert" : "status"}
             aria-live={job.stage === "error" ? "assertive" : "polite"}
-            onClick={job.stage === "review" ? () => setReviewJobId(job.id) : undefined}
-            className={`bg-blue-500 text-white rounded-2xl shadow-2xl border border-blue-600 overflow-hidden ${
-              job.stage === "review" ? "cursor-pointer hover:bg-blue-600" : ""
-            }`}
+            className="bg-blue-500 text-white rounded-2xl shadow-2xl border border-blue-600 overflow-hidden"
           >
             <div className="p-4 flex items-center gap-3 border-b border-blue-600">
               <div
@@ -2039,7 +1960,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                     }
                     className={`h-full transition-all ${
                       job.stage === "error" && job.failedStep === "upload"
-                        ? "bg-rose-300"
+                        ? "bg-white/40"
                         : "bg-white"
                     }`}
                     style={{
@@ -2057,7 +1978,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                   aria-hidden="true"
                   className={`h-1.5 rounded-full ${
                     job.stage === "error" && job.failedStep === "presign"
-                      ? "bg-rose-500"
+                      ? "bg-white/40"
                       : job.stage === "processing"
                       ? "bg-white/80 animate-pulse"
                       : job.stage === "done"
@@ -2070,10 +1991,10 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                   className={`h-1.5 rounded-full ${
                     job.stage === "done"
                       ? noMatch
-                        ? "bg-amber-300"
-                        : "bg-emerald-300"
+                        ? "bg-white/60"
+                        : "bg-white/80"
                       : job.stage === "error"
-                      ? "bg-rose-300"
+                      ? "bg-white/40"
                       : "bg-white/20"
                   }`}
                 />
@@ -2095,7 +2016,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                     <span className="block text-[9px] font-sans text-blue-100">
                       MATCHED
                     </span>
-                    <span className="font-sans text-xs font-bold text-emerald-100">
+                    <span className="font-sans text-xs font-bold text-white">
                       {job.results.unique_faces_recognized ?? 0}
                     </span>
                   </div>
@@ -2113,16 +2034,16 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
               )}
 
               {noMatch && (
-                <p className="text-[11px] font-sans text-amber-50 bg-blue-950/40 border border-amber-300/50 px-3 py-2 rounded-lg">
+                <p className="text-[11px] font-sans text-white bg-blue-600/50 border border-white/30 px-3 py-2 rounded-lg">
                   {detectedCount > 0
-                    ? `${detectedCount} face(s) were detected, but none matched a known face in the FacePass directory. A student becomes recognisable once their face is registered in the app — they do not need to be enrolled on this course for attendance to be marked.`
-                    : "No faces were detected in that capture — retry with the camera steadier and every face clearly in frame."}
+                    ? `${detectedCount} face(s) detected, none matched. Register the student's face to mark them automatically — enrolment is not required.`
+                    : "No faces detected — retry with the camera steadier."}
                 </p>
               )}
 
               {job.stage === "error" && job.error && (
                 <div className="space-y-2">
-                  <p className="text-xs font-sans text-rose-50 bg-rose-950 border border-rose-300/60 px-3 py-2 rounded-lg">
+                  <p className="text-xs font-sans text-white bg-blue-800 border border-blue-300/60 px-3 py-2 rounded-lg">
                     {job.error}
                   </p>
                   {onRetry && (
@@ -2156,7 +2077,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                       <span className="font-medium text-white truncate">
                         {s.name}
                       </span>
-                      <span className="font-sans text-[10px] text-emerald-100">
+                      <span className="font-sans text-[10px] text-blue-100">
                         {s.matric} ✓
                       </span>
                     </div>
