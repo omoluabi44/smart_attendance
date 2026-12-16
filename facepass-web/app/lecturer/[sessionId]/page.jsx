@@ -861,15 +861,15 @@ export default function SessionControlRoom() {
 
           <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/90 shadow-2xs">
             <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-sans text-slate-400 uppercase gap-1">
-              <span className="truncate">MEAN ATTENDANCE</span>
+              <span className="truncate">TOTAL ATTENDANCE TAKEN SO FAR</span>
               <BarChart3 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
             </div>
             <div className="mt-2.5 sm:mt-3 flex flex-wrap items-baseline justify-between gap-1">
               <span className="text-2xl sm:text-3xl font-bold font-sans text-slate-900">
-                {stats.average_attendance}%
+                {stats.total_sessions ?? 0}
               </span>
               <span className="text-[10px] sm:text-[11px] font-sans text-blue-600 bg-blue-50 px-1.5 sm:px-2 py-0.5 rounded">
-                TARGET ≥75%
+                SESSIONS
               </span>
             </div>
           </div>
