@@ -1043,6 +1043,11 @@ export default function SessionControlRoom() {
                                     {s.level}L
                                   </span>
                                 )}
+                                {s.off_roster && (
+                                  <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold">
+                                    NOT ENROLLED
+                                  </span>
+                                )}
                               </div>
                             </div>
                             <span
@@ -1154,6 +1159,11 @@ export default function SessionControlRoom() {
                                 {s.level && (
                                   <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">
                                     {s.level}L
+                                  </span>
+                                )}
+                                {s.off_roster && (
+                                  <span className="inline-block mt-0.5 ml-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold">
+                                    NOT ENROLLED
                                   </span>
                                 )}
                               </td>
