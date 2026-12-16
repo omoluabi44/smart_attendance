@@ -91,9 +91,8 @@ export default function SessionControlRoom() {
   const [addCoLecturer] = useAddCoLecturerMutation();
   const [updateSession] = useUpdateSessionMutation();
 
-  // Roster Search & Filter
+  // Roster Search
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterDept, setFilterDept] = useState("All");
 
   // Student Audit Drawer state
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -441,28 +440,31 @@ export default function SessionControlRoom() {
     }
   };
 
-  const studentsList = dashboard?.students || [];
-  const allDepartments = useMemo(() => {
-    const set = new Set(studentsList.map((s) => s.department || "N/A"));
-    return Array.from(set).sort();
-  }, [studentsList]);
+  // Only students whose face has actually been taken (marked present at least
+  // once) are listed — the full enrolment roster is not useful here.
+  const studentsList = useMemo(
+    () =>
+      (dashboard?.students || []).filter(
+        (s) => (s.days_attended ?? s.attended_classes ?? 0) > 0
+      ),
+    [dashboard?.students]
+  );
 
-  // Filtered students for Roster tab (Fixes previous un-wired searchQuery & filterDept bug)
+  // Roster search (department filter removed).
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    if (!q) return studentsList;
     return studentsList.filter((s) => {
       const dept = s.department || "N/A";
       const levelStr = s.level ? `${s.level}l` : "";
-      const matchesDept = filterDept === "All" || dept === filterDept;
-      const matchesQuery =
-        !q ||
+      return (
         (s.name && s.name.toLowerCase().includes(q)) ||
         (s.matric && s.matric.toLowerCase().includes(q)) ||
         dept.toLowerCase().includes(q) ||
-        levelStr.includes(q);
-      return matchesDept && matchesQuery;
+        levelStr.includes(q)
+      );
     });
-  }, [studentsList, searchQuery, filterDept]);
+  }, [studentsList, searchQuery]);
 
   const groupedByDept = useMemo(() => {
     const groups = {};
@@ -937,34 +939,17 @@ export default function SessionControlRoom() {
         {/* ── TAB 1: CLASS REGISTER (ROSTER) ── */}
         {activeTab === "roster" && (
           <div className="space-y-5">
-            {/* Search & Department Filter Bar */}
+            {/* Search bar + export */}
             <div className="flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90">
-              <div className="flex flex-col sm:flex-row gap-3 flex-1">
-                <div className="relative flex-1 max-w-md">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search student by name, matric number, or department..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:border-slate-900 outline-none transition"
-                  />
-                </div>
-
-                <select
-                  value={filterDept}
-                  onChange={(e) => setFilterDept(e.target.value)}
-                  className="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs font-medium text-slate-700 focus:bg-white focus:border-slate-900 outline-none"
-                >
-                  <option value="All">
-                    All Departments ({allDepartments.length})
-                  </option>
-                  {allDepartments.map((dept) => (
-                    <option key={dept} value={dept}>
-                      {dept}
-                    </option>
-                  ))}
-                </select>
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search student by name or matric number..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:border-slate-900 outline-none transition"
+                />
               </div>
 
               <div className="flex items-center justify-between md:justify-end gap-2">
@@ -986,13 +971,13 @@ export default function SessionControlRoom() {
                 <Users className="w-10 h-10 text-slate-300 mx-auto mb-3" />
                 <p className="text-sm font-bold text-slate-800 mb-1">
                   {studentsList.length === 0
-                    ? "No Students Enrolled in This Session Yet"
-                    : "No Students Match Your Search Filter"}
+                    ? "No Student Has Had Their Face Taken Yet"
+                    : "No Student Matches Your Search"}
                 </p>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
                   {studentsList.length === 0
-                    ? "Share the CoursePass enrollment link with your students so they are automatically enrolled in this course and prompted to register their face."
-                    : "Try clearing your search query or switching back to All Departments."}
+                    ? "Students appear here once their face is captured during attendance."
+                    : "Try a different name or matric number."}
                 </p>
                 {studentsList.length === 0 && (
                   <button
