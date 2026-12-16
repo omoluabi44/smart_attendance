@@ -846,15 +846,15 @@ export default function SessionControlRoom() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/90 shadow-2xs">
             <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-sans text-slate-400 uppercase gap-1">
-              <span className="truncate">ENROLLED ROSTER</span>
+              <span className="truncate">STUDENTS ATTENDED</span>
               <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-700 shrink-0" />
             </div>
             <div className="mt-2.5 sm:mt-3 flex flex-wrap items-baseline justify-between gap-1">
               <span className="text-2xl sm:text-3xl font-bold font-sans text-slate-900">
-                {stats.total_enrolled}
+                {stats.students_attended ?? 0}
               </span>
               <span className="text-[10px] sm:text-[11px] font-sans text-slate-500">
-                STUDENTS
+                SO FAR
               </span>
             </div>
           </div>
