@@ -299,22 +299,57 @@ export default function SessionControlRoom() {
             signal: controller.signal,
           }
         );
-        updateJob(jobId, { stage: "done", results: res.data });
+
+        // The Flask host and the merged backend answer with different field
+        // names; normalise once so the card, the toast and the alert all read
+        // the same numbers instead of rendering 0 and "undefined".
+        const data = res.data || {};
+        const detected = data.total_faces_detected ?? data.detected_faces ?? 0;
+        const recognised =
+          data.unique_faces_recognized ?? data.marked_present_count ?? 0;
+        const results = {
+          ...data,
+          total_faces_detected: detected,
+          unique_faces_recognized: recognised,
+          new_records: data.new_records ?? recognised,
+        };
+
+        updateJob(jobId, { stage: "done", results });
         delete jobFilesRef.current[jobId];
-        toast.success(
-          `Attendance marked for ${res.data.unique_faces_recognized} students`
-        );
-        if (res.data.unregistered_alert) {
-          setIntruderAlert(res.data.unregistered_alert);
-        } else if (
-          res.data.total_faces_detected > res.data.unique_faces_recognized
-        ) {
-          const diff =
-            res.data.total_faces_detected - res.data.unique_faces_recognized;
-          setIntruderAlert(
-            `Notice: ${diff} face(s) in the classroom were not recognized on the enrolled course list.`
+
+        if (recognised > 0) {
+          toast.success(
+            `Attendance marked for ${recognised} of ${detected} face(s) detected`
+          );
+        } else if (detected > 0) {
+          toast.warn(
+            `${detected} face(s) detected, but none matched a student enrolled in this course.`
+          );
+        } else {
+          toast.warn(
+            data.message || "No faces were detected in that capture."
           );
         }
+
+        const unmatchedFaces =
+          data.unmatched_faces ?? data.unknown_faces ?? 0;
+        const belowThreshold = data.below_threshold_faces ?? 0;
+        if (data.unregistered_alert) {
+          setIntruderAlert(
+            typeof data.unregistered_alert === "string"
+              ? data.unregistered_alert
+              : `${detected - recognised} face(s) were detected but are not on this course's enrolled roster.`
+          );
+        } else if (detected > recognised) {
+          setIntruderAlert(
+            `Notice: ${detected - recognised} face(s) in the classroom were not recognized on the enrolled course list.`
+          );
+        } else if (unmatchedFaces || belowThreshold) {
+          setIntruderAlert(
+            `Notice: ${detected} face(s) detected, ${recognised} matched. ${belowThreshold} were below the match threshold.`
+          );
+        }
+
         onAttendanceComplete();
       } else {
         const res = await axios.post(
@@ -1848,6 +1883,22 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
           ? Object.values(job.results.data).flat()
           : [];
 
+        // "Verified" with zero matches is not a success worth a green tick —
+        // name the outcome honestly instead.
+        const detectedCount = job.results
+          ? job.results.total_faces_detected ??
+            job.results.detected_faces ??
+            0
+          : 0;
+        const matchedCount = job.results
+          ? job.results.unique_faces_recognized ??
+            job.results.marked_present_count ??
+            0
+          : 0;
+        const noMatch = job.stage === "done" && matchedCount === 0;
+        const stageColor = noMatch ? "text-amber-100" : cfg.color;
+        const stageLabel = noMatch ? "NO STUDENTS MATCHED" : cfg.label;
+
         return (
           <div
             key={job.id}
@@ -1861,7 +1912,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                 className="p-2 rounded-xl bg-white/15 border border-white/25"
               >
                 <StageIcon
-                  className={`h-4 w-4 ${cfg.color} ${
+                  className={`h-4 w-4 ${stageColor} ${
                     isActive ? "animate-pulse" : ""
                   }`}
                 />
@@ -1873,8 +1924,8 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                 >
                   {job.fileName}
                 </p>
-                <p className={`text-[11px] font-sans font-semibold ${cfg.color}`}>
-                  {cfg.label}
+                <p className={`text-[11px] font-sans font-semibold ${stageColor}`}>
+                  {stageLabel}
                 </p>
               </div>
               <button
@@ -1936,7 +1987,9 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                   aria-hidden="true"
                   className={`h-1.5 rounded-full ${
                     job.stage === "done"
-                      ? "bg-emerald-300"
+                      ? noMatch
+                        ? "bg-amber-300"
+                        : "bg-emerald-300"
                       : job.stage === "error"
                       ? "bg-rose-300"
                       : "bg-white/20"
@@ -1975,6 +2028,14 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                     </span>
                   </div>
                 </div>
+              )}
+
+              {noMatch && (
+                <p className="text-[11px] font-sans text-amber-50 bg-blue-950/40 border border-amber-300/50 px-3 py-2 rounded-lg">
+                  {detectedCount > 0
+                    ? `${detectedCount} face(s) were detected, but none matched a student enrolled in this course. A student has to be biometrically enrolled before a scan can mark them.`
+                    : "No faces were detected in that capture — retry with the camera steadier and every face clearly in frame."}
+                </p>
               )}
 
               {job.stage === "error" && job.error && (
