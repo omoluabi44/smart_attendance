@@ -619,8 +619,8 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                   )}
                 </label>
                 <p className="mt-1.5 text-[11px] font-sans text-slate-400">
-                  Uploaded questions are saved to Past Questions so students can
-                  practice them like any other past question.
+                  Stored in the quiz&apos;s own table and served in Past Questions
+                  as &ldquo;Class Quiz - {title.trim() || "your quiz title"}&rdquo;.
                 </p>
               </div>
 
