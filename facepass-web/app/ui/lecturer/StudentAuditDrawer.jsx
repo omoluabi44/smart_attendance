@@ -82,7 +82,10 @@ export default function StudentAuditDrawer({
         student.eligible ? "ELIGIBLE" : "INELIGIBLE (<75%)",
       ];
 
-      let csvContent = headers.join(",") + "\n" + summaryRow.join(",") + "\n\n";
+      let csvContent =
+        `Course Code,"${session?.courseID || ""}"\n` +
+        `Course Name,"${session?.course_name || ""}"\n\n` +
+        headers.join(",") + "\n" + summaryRow.join(",") + "\n\n";
       csvContent += "CHRONOLOGICAL ATTENDANCE LOG\nDate,Time,Status,Recorded By\n";
       if (chronologicalRecords.length === 0) {
         csvContent += "No attendance logs recorded,,,\n";
