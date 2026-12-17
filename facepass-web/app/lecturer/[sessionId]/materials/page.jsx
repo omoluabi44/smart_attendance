@@ -1,7 +1,7 @@
 "use client";
 
 import SessionSubpageShell from "@/app/ui/lecturer/SessionSubpageShell";
-import { CourseMaterialsPanel } from "@/app/ui/lecturer/SessionResourcesTabs";
+import { CourseMaterialsPanel } from "@/app/ui/lecturer/CourseMaterialsPanel";
 
 export default function SessionMaterialsPage() {
   return (
