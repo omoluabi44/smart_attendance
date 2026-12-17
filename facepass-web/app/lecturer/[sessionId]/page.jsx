@@ -6,7 +6,6 @@ import { toast } from "react-toastify";
 import {
   useGetSessionDashboardQuery,
   useGetSessionHistoryQuery,
-  useManualOverrideMutation,
   useAddCoLecturerMutation,
   useUpdateSessionMutation,
 } from "@/app/lib/api/facepassApi";
@@ -15,7 +14,6 @@ import {
   BarChart3,
   AlertTriangle,
   CheckCircle2,
-  Clock,
   ArrowLeft,
   Settings,
   Download,
@@ -25,18 +23,14 @@ import {
   ShieldAlert,
   ShieldCheck,
   Search,
-  BookOpen,
-  Award,
   LogOut,
   FileSpreadsheet,
-  Sparkles,
   CloudUpload,
   Cpu,
   XCircle,
   Eye,
   Link2,
   Check,
-  Calendar,
   Bell,
   RotateCcw,
 } from "lucide-react";
@@ -44,14 +38,9 @@ import Link from "next/link";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "@/app/lib/features/user/userStore";
-import CPLogo from "@/app/ui/CPLogo";
 import VisionScannerModal from "@/app/ui/lecturer/VisionScannerModal";
 import StudentAuditDrawer from "@/app/ui/lecturer/StudentAuditDrawer";
-import {
-  CourseMaterialsPanel,
-  QuizzesAndGradesPanel,
-  TimetableAndNotificationsPanel,
-} from "@/app/ui/lecturer/SessionResourcesTabs";
+import SessionNavbar from "@/app/ui/lecturer/SessionNavbar";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -85,9 +74,8 @@ export default function SessionControlRoom() {
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
   });
-  const { data: historyData, refetch: refetchHistory } =
+  const { data: historyData } =
     useGetSessionHistoryQuery(sessionId);
-  const [manualOverride] = useManualOverrideMutation();
   const [addCoLecturer] = useAddCoLecturerMutation();
   const [updateSession] = useUpdateSessionMutation();
 
@@ -100,7 +88,6 @@ export default function SessionControlRoom() {
   const [loadingAudit, setLoadingAudit] = useState(false);
 
   // Navigation & Modals
-  const [activeTab, setActiveTab] = useState("roster");
   const [showScannerModal, setShowScannerModal] = useState(false);
   const [showCoLecturerModal, setShowCoLecturerModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
@@ -198,9 +185,9 @@ export default function SessionControlRoom() {
     });
   };
 
+  // The dashboard page tracks the class register; other sections are separate pages.
   const onAttendanceComplete = () => {
     refetchDashboard();
-    refetchHistory();
   };
 
   // Chrome/Safari report a dead socket (or a reused keep-alive connection that
@@ -505,7 +492,7 @@ export default function SessionControlRoom() {
     );
   }
 
-  const { session, stats, at_risk_students, lecturers } = dashboard;
+  const { session, stats, lecturers } = dashboard;
   const history = historyData?.data || [];
 
   const handleExportExcel = async () => {
@@ -582,17 +569,6 @@ export default function SessionControlRoom() {
     }
   };
 
-  const handleOverride = async (logId, newStatus) => {
-    try {
-      await manualOverride({ sessionId, logId, status: newStatus }).unwrap();
-      toast.success(
-        `Attendance status updated to ${newStatus.toUpperCase()} & synced`
-      );
-    } catch {
-      toast.error("Manual override failed.");
-    }
-  };
-
   const handleAddCoLecturer = async (e) => {
     e.preventDefault();
     try {
@@ -639,43 +615,18 @@ export default function SessionControlRoom() {
     }
   };
 
-  const tabs = [
-    {
-      key: "roster",
-      label: `Class Register (${studentsList.length})`,
-      icon: Users,
-    },
-    {
-      key: "history",
-      label: `Attendance History (${history.length})`,
-      icon: Clock,
-    },
-    {
-      key: "at-risk",
-      label: `At-Risk Watchlist (${stats.at_risk_count})`,
-      icon: AlertTriangle,
-    },
-    {
-      key: "materials",
-      label: "Course Materials",
-      icon: BookOpen,
-    },
-    {
-      key: "quizzes",
-      label: "Quizzes & Grades",
-      icon: Award,
-    },
-    {
-      key: "timetable",
-      label: `Timetable & Alerts (${(session.timetable || []).length})`,
-      icon: Calendar,
-    },
-  ];
-
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-slate-900 flex flex-col">
+      {/* ── CoursePass-style session navbar (Dashboard / Quizzes / Materials / Timetable) ── */}
+      <SessionNavbar
+        sessionId={sessionId}
+        active="dashboard"
+        courseCode={session.courseID}
+        courseName={session.course_name}
+      />
+
       {/* ── Top Control Room Bar ── */}
-      <header className="sticky top-0 z-30 backdrop-blur-md bg-white/90 border-b border-slate-200/80">
+      <header className="relative z-30 backdrop-blur-md bg-white/90 border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
             <Link
@@ -747,18 +698,14 @@ export default function SessionControlRoom() {
                 )}
               </button>
 
-              <button
-                onClick={() => setActiveTab("timetable")}
+              <Link
+                href={`/lecturer/${sessionId}/timetable`}
                 title="Configure weekly lecture timetable & push notifications to enrolled CoursePass students"
-                className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl border text-xs font-semibold transition shrink-0 ${
-                  activeTab === "timetable"
-                    ? "border-indigo-600 bg-indigo-600 text-white shadow-md shadow-indigo-500/20"
-                    : "border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100/80 text-indigo-700"
-                }`}
+                className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl border text-xs font-semibold transition shrink-0 border-blue-200 bg-blue-50/80 hover:bg-blue-100/80 text-blue-700"
               >
                 <Bell className="w-3.5 h-3.5" />
                 <span>Timetable &amp; Push Alerts</span>
-              </button>
+              </Link>
 
               <button
                 onClick={() => setShowCoLecturerModal(true)}
@@ -900,45 +847,15 @@ export default function SessionControlRoom() {
               <span className="text-2xl sm:text-3xl font-bold font-sans text-rose-600">
                 {stats.at_risk_count}
               </span>
-              <button
-                onClick={() => setActiveTab("at-risk")}
-                className="text-[10px] sm:text-[11px] font-sans text-rose-600 hover:underline"
-              >
-                INSPECT →
-              </button>
+              <span className="text-[10px] sm:text-[11px] font-sans text-rose-600">
+                BELOW THRESHOLD
+              </span>
             </div>
           </div>
         </div>
 
-        {/* ── 5-Tab Navigation Strip ── */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-white p-1.5 rounded-2xl border border-slate-200/90 w-full sm:w-fit">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition shrink-0 ${
-                  active
-                    ? "bg-blue-500 text-white shadow-md shadow-blue-500/20"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                }`}
-              >
-                <Icon
-                  className={`w-3.5 h-3.5 ${
-                    active ? "text-white" : "text-slate-400"
-                  }`}
-                />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* ── TAB 1: CLASS REGISTER (ROSTER) ── */}
-        {activeTab === "roster" && (
-          <div className="space-y-5">
+        {/* ── Class Register ── */}
+        <div className="space-y-5">
             {/* Search bar + export */}
             <div className="flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90">
               <div className="relative flex-1 max-w-md">
@@ -1236,394 +1153,7 @@ export default function SessionControlRoom() {
                 ))
             )}
           </div>
-        )}
 
-        {/* ── TAB 2: ATTENDANCE HISTORY & MANUAL OVERRIDE ── */}
-        {activeTab === "history" && (
-          <div className="space-y-4">
-            {history.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-12 text-center">
-                <Clock className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                <p className="text-sm font-bold text-slate-800 mb-1">
-                  No Attendance Records Saved Yet
-                </p>
-                <p className="text-xs text-slate-500 mb-4">
-                  Take attendance to capture a classroom photo, live snapshot, or video.
-                </p>
-                <button
-                  onClick={() => setShowScannerModal(true)}
-                  className="px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold shadow-md shadow-blue-500/20"
-                >
-                  Take Attendance
-                </button>
-              </div>
-            ) : (
-              history.map((day) => (
-                <div
-                  key={day.date}
-                  className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs"
-                >
-                  <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-                    <div className="flex items-center gap-2.5 sm:gap-3">
-                      <span className="px-2.5 py-1 rounded-lg bg-blue-500 text-white font-sans text-xs font-bold">
-                        {day.date}
-                      </span>
-                      <span className="text-xs font-sans text-slate-600">
-                        {day.total_present} / {day.total_records} PRESENT
-                      </span>
-                    </div>
-
-                    <button
-                      onClick={async () => {
-                        try {
-                          const response = await axios.get(
-                            `${API_URL}lecturer/sessions/${sessionId}/export-date/${day.date}`,
-                            {
-                              responseType: "blob",
-                              headers: {
-                                Authorization: `Bearer ${user.access_token}`,
-                              },
-                            }
-                          );
-                          const url = window.URL.createObjectURL(
-                            new Blob([response.data])
-                          );
-                          const link = document.createElement("a");
-                          link.href = url;
-                          link.setAttribute(
-                            "download",
-                            `Attendance_${session.courseID}_${day.date}.xlsx`
-                          );
-                          document.body.appendChild(link);
-                          link.click();
-                          link.remove();
-                          toast.success(`Exported ${day.date} sheet!`);
-                        } catch {
-                          toast.error("Date export failed.");
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Export Date Excel</span>
-                    </button>
-                  </div>
-
-                  {/* Mobile Attendance Log Cards (<768px) */}
-                  <div className="md:hidden divide-y divide-slate-100">
-                    {day.entries.map((entry) => (
-                      <div
-                        key={entry.log_id}
-                        className="p-4 space-y-2.5 hover:bg-slate-50/60 transition"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="text-sm font-bold text-slate-900 truncate">
-                              {entry.student_name}
-                            </div>
-                            <div className="text-xs font-sans text-slate-500">
-                              {entry.student_matric}
-                            </div>
-                          </div>
-                          <span
-                            className={`inline-flex px-2.5 py-0.5 rounded-md font-sans text-[10px] font-bold uppercase border shrink-0 ${
-                              entry.status === "present"
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                : entry.status === "excused"
-                                ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                : "bg-rose-50 text-rose-700 border-rose-200"
-                            }`}
-                          >
-                            {entry.status}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 pt-1">
-                          <div className="text-[11px] font-sans text-slate-500 truncate">
-                            {entry.time || "—"} • {entry.recorded_by}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-[10px] font-sans uppercase text-slate-400">
-                              Override:
-                            </span>
-                            <select
-                              value={entry.status}
-                              onChange={(e) =>
-                                handleOverride(entry.log_id, e.target.value)
-                              }
-                              className="text-xs font-sans border border-slate-200 rounded-lg px-2.5 py-1.5 min-h-[36px] text-slate-700 bg-white hover:border-slate-400 focus:border-slate-900 outline-none cursor-pointer"
-                            >
-                              <option value="present">PRESENT</option>
-                              <option value="excused">EXCUSED</option>
-                              <option value="absent">ABSENT</option>
-                            </select>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Desktop Attendance History Table (≥768px) */}
-                  <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="border-b border-slate-100 text-[10px] font-sans uppercase tracking-wider text-slate-400">
-                          <th className="py-3 px-6">Student Name</th>
-                          <th className="py-3 px-6">Matric No.</th>
-                          <th className="py-3 px-6">Timestamp</th>
-                          <th className="py-3 px-6">Verified By</th>
-                          <th className="py-3 px-6">Status</th>
-                          <th className="py-3 px-6 text-right">
-                            Lecturer Override
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 text-xs">
-                        {day.entries.map((entry) => (
-                          <tr
-                            key={entry.log_id}
-                            className="hover:bg-slate-50/70 transition"
-                          >
-                            <td className="py-3 px-6 font-semibold text-slate-900">
-                              {entry.student_name}
-                            </td>
-                            <td className="py-3 px-6 font-sans text-slate-600">
-                              {entry.student_matric}
-                            </td>
-                            <td className="py-3 px-6 font-sans text-slate-500">
-                              {entry.time || "—"}
-                            </td>
-                            <td className="py-3 px-6 text-slate-500">
-                              {entry.recorded_by}
-                            </td>
-                            <td className="py-3 px-6">
-                              <span
-                                className={`inline-flex px-2.5 py-0.5 rounded-md font-sans text-[10px] font-bold uppercase border ${
-                                  entry.status === "present"
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                    : entry.status === "excused"
-                                    ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                    : "bg-rose-50 text-rose-700 border-rose-200"
-                                }`}
-                              >
-                                {entry.status}
-                              </span>
-                            </td>
-                            <td className="py-3 px-6 text-right">
-                              <select
-                                value={entry.status}
-                                onChange={(e) =>
-                                  handleOverride(entry.log_id, e.target.value)
-                                }
-                                className="text-xs font-sans border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 bg-white hover:border-slate-400 focus:border-slate-900 outline-none cursor-pointer"
-                              >
-                                <option value="present">PRESENT</option>
-                                <option value="excused">EXCUSED</option>
-                                <option value="absent">ABSENT</option>
-                              </select>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {/* ── TAB 3: AT-RISK WATCHLIST (<75%) ── */}
-        {activeTab === "at-risk" && (
-          <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs">
-            <div className="px-4 sm:px-6 py-4 bg-rose-50/70 border-b border-rose-200/70 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="text-[11px] font-sans text-rose-700 font-bold uppercase tracking-wider">
-                  COMPLIANCE WATCHLIST // BELOW 75% THRESHOLD
-                </span>
-                <h3 className="text-sm font-bold text-slate-900">
-                  Students Requiring Attendance Intervention (
-                  {at_risk_students?.length || 0})
-                </h3>
-              </div>
-              <span className="text-xs font-sans text-rose-700">
-                REQUIRED: ≥{" "}
-                {Math.ceil((session.total_expected_classes || 13) * 0.75)}{" "}
-                LECTURES
-              </span>
-            </div>
-
-            {at_risk_students && at_risk_students.length > 0 ? (
-              <>
-                {/* Mobile At-Risk Watchlist Cards (<768px) */}
-                <div className="md:hidden divide-y divide-slate-100">
-                  {at_risk_students.map((s) => {
-                    const req = Math.ceil(
-                      (session.total_expected_classes || 13) * 0.75
-                    );
-                    const eff =
-                      (Number(s.days_attended) || 0) +
-                      (Number(s.excused) || 0);
-                    const needed = Math.max(0, req - eff);
-                    return (
-                      <div
-                        key={s.id}
-                        onClick={() => handleOpenStudentAudit(s)}
-                        className="p-4 space-y-3 hover:bg-rose-50/30 active:bg-rose-50/50 transition cursor-pointer"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="text-sm font-bold text-slate-900 truncate">
-                              {s.name}
-                            </div>
-                            <div className="text-xs font-sans text-slate-500 mt-0.5">
-                              {s.matric} • {s.department || "N/A"}
-                            </div>
-                          </div>
-                          <span className="font-sans text-sm font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-lg shrink-0">
-                            {s.percentage}%
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                          <div className="flex items-center gap-2 text-xs font-sans">
-                            <span className="text-slate-600">
-                              Attended:{" "}
-                              <strong className="text-slate-900">
-                                {eff} / {session.total_expected_classes}
-                              </strong>
-                            </span>
-                            <span className="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 font-sans text-[11px] font-semibold text-rose-700">
-                              +{needed} lecture{needed === 1 ? "" : "s"} needed
-                            </span>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleOpenStudentAudit(s);
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-blue-500 text-white font-sans text-[11px] font-semibold hover:bg-blue-600"
-                          >
-                            View Record
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Desktop At-Risk Table (≥768px) */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-slate-100 text-[10px] font-sans uppercase tracking-wider text-slate-400">
-                        <th className="py-3.5 px-6">Student Name</th>
-                        <th className="py-3.5 px-6">Matric No.</th>
-                        <th className="py-3.5 px-6">Department</th>
-                        <th className="py-3.5 px-6">Attended</th>
-                        <th className="py-3.5 px-6">Current Rate</th>
-                        <th className="py-3.5 px-6">Recovery Deficit</th>
-                        <th className="py-3.5 px-6 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
-                      {at_risk_students.map((s) => {
-                        const req = Math.ceil(
-                          (session.total_expected_classes || 13) * 0.75
-                        );
-                        const eff =
-                          (Number(s.days_attended) || 0) +
-                          (Number(s.excused) || 0);
-                        const needed = Math.max(0, req - eff);
-                        return (
-                          <tr
-                            key={s.id}
-                            onClick={() => handleOpenStudentAudit(s)}
-                            className="hover:bg-rose-50/30 cursor-pointer transition"
-                          >
-                            <td className="py-3.5 px-6 font-semibold text-slate-900">
-                              {s.name}
-                            </td>
-                            <td className="py-3.5 px-6 font-sans text-slate-600">
-                              {s.matric}
-                            </td>
-                            <td className="py-3.5 px-6 text-slate-500">
-                              {s.department || "N/A"}
-                            </td>
-                            <td className="py-3.5 px-6 font-sans font-bold text-slate-800">
-                              {eff} / {session.total_expected_classes}
-                            </td>
-                            <td className="py-3.5 px-6 font-sans font-bold text-rose-600">
-                              {s.percentage}%
-                            </td>
-                            <td className="py-3.5 px-6">
-                              <span className="px-2.5 py-0.5 rounded-md bg-rose-50 border border-rose-200 font-sans text-[11px] font-semibold text-rose-700">
-                                +{needed} lecture{needed === 1 ? "" : "s"} needed
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-6 text-right">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleOpenStudentAudit(s);
-                                }}
-                                className="px-3 py-1 rounded-lg bg-blue-500 text-white font-sans text-[11px] hover:bg-blue-600"
-                              >
-                                View Record
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            ) : (
-              <div className="p-12 text-center">
-                <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
-                <p className="text-sm font-bold text-slate-900">
-                  100% Roster Compliance
-                </p>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Every enrolled student in this session currently meets or exceeds the 75% attendance threshold.
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ── TAB 4: COURSE MATERIALS ── */}
-        {activeTab === "materials" && (
-          <CourseMaterialsPanel
-            sessionId={sessionId}
-            accessToken={user.access_token}
-          />
-        )}
-
-        {/* ── TAB 5: QUIZZES & GRADES ── */}
-        {activeTab === "quizzes" && (
-          <QuizzesAndGradesPanel
-            sessionId={sessionId}
-            accessToken={user.access_token}
-          />
-        )}
-
-        {/* ── TAB 6: TIMETABLE & LECTURE PUSH NOTIFICATIONS ── */}
-        {activeTab === "timetable" && (
-          <TimetableAndNotificationsPanel
-            sessionId={sessionId}
-            accessToken={user.access_token}
-            courseID={session.courseID}
-            courseName={session.course_name}
-            initialTimetable={session.timetable || []}
-            onTimetableSaved={refetchDashboard}
-          />
-        )}
       </main>
 
       {/* ── Dedicated AI Vision Scanner Modal ── */}
@@ -1697,7 +1227,7 @@ export default function SessionControlRoom() {
           onUpdated={refetchDashboard}
           onOpenTimetable={() => {
             setShowSettingsModal(false);
-            setActiveTab("timetable");
+            router.push(`/lecturer/${sessionId}/timetable`);
           }}
           onClose={() => setShowSettingsModal(false)}
         />
