@@ -21,6 +21,8 @@ import {
   Bell,
   Send,
   MapPin,
+  Download,
+  UploadCloud,
 } from "lucide-react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -45,6 +47,8 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
 
   const [selectedQuizAnalytics, setSelectedQuizAnalytics] = useState(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
+  const [practice, setPractice] = useState(null);
+  const [loadingPractice, setLoadingPractice] = useState(false);
 
   const fetchQuizzes = useCallback(async () => {
     try {
@@ -66,6 +70,27 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
       fetchQuizzes();
     }
   }, [sessionId, accessToken, fetchQuizzes]);
+
+  const fetchPractice = useCallback(async () => {
+    try {
+      setLoadingPractice(true);
+      const res = await axios.get(
+        `${API_URL}lecturer/sessions/${sessionId}/practice-attempts`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      setPractice(res.data);
+    } catch {
+      setPractice(null);
+    } finally {
+      setLoadingPractice(false);
+    }
+  }, [sessionId, accessToken]);
+
+  useEffect(() => {
+    if (sessionId && accessToken) {
+      fetchPractice();
+    }
+  }, [sessionId, accessToken, fetchPractice]);
 
   const resetQuizForm = () => {
     setTitle("");
@@ -131,12 +156,13 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
       const practiceCount = res?.data?.practice_question_count || 0;
       toast.success(
         practiceCount > 0
-          ? `Quiz created with ${res.data.question_count} questions â€” now practiceable in Past Questions.`
+          ? `Quiz created with ${res.data.question_count} questions - now practiceable in Past Questions.`
           : "Quiz scheduled and synced with CoursePass."
       );
       setShowCreateModal(false);
       resetQuizForm();
       fetchQuizzes();
+      fetchPractice();
     } catch (err) {
       toast.error(err?.response?.data?.error || "Failed to schedule quiz");
     } finally {
@@ -158,6 +184,53 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
       setLoadingAnalytics(false);
     }
   };
+
+  const saveBlob = (data, filename) => {
+    const url = window.URL.createObjectURL(new Blob([data]));
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadQuizScores = async (quiz) => {
+    try {
+      const res = await axios.get(
+        `${API_URL}lecturer/sessions/${sessionId}/quizzes/${quiz.id}/export-csv`,
+        { responseType: "blob", headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      const safeTitle = String(quiz.title || "quiz")
+        .replace(/[^A-Za-z0-9_-]+/g, "_")
+        .slice(0, 40);
+      saveBlob(res.data, `Scores_${safeTitle}.csv`);
+      toast.success("Student scores downloaded.");
+    } catch {
+      toast.error("Could not download the score sheet.");
+    }
+  };
+
+  const handleDownloadPractice = async () => {
+    try {
+      const res = await axios.get(
+        `${API_URL}lecturer/sessions/${sessionId}/practice-attempts/export-csv`,
+        { responseType: "blob", headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      saveBlob(res.data, "Past_Question_Practice_Scores.csv");
+      toast.success("Practice scores downloaded.");
+    } catch {
+      toast.error("Could not download the practice sheet.");
+    }
+  };
+
+  const fmtNum = (value) =>
+    value === null || value === undefined
+      ? "—"
+      : Number.isInteger(Number(value))
+      ? String(value)
+      : Number(value).toFixed(1);
 
   return (
     <div className="space-y-5">
@@ -225,26 +298,111 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                 <p className="text-xs font-sans text-slate-400 mb-4">
                   {quiz.scheduled_at
                     ? `Scheduled: ${new Date(quiz.scheduled_at).toLocaleString()}`
-                    : "Flexible window â€¢ Graded via CoursePass"}
+                    : "Flexible window - Graded via CoursePass"}
+                  {typeof quiz.submissions_count === "number"
+                    ? ` - ${quiz.submissions_count} student${
+                        quiz.submissions_count === 1 ? "" : "s"
+                      } practised`
+                    : ""}
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                 <span className="text-[11px] font-sans text-slate-500">
                   {quiz.is_graded ? "GRADED ASSESSMENT" : "PRACTICE QUIZ"}
                 </span>
-                <button
-                  onClick={() => handleInspectAnalytics(quiz.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-500 text-slate-700 hover:text-white text-xs font-semibold transition"
-                >
-                  <BarChart3 className="w-3.5 h-3.5" />
-                  View Analytics
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => handleInspectAnalytics(quiz.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-500 text-slate-700 hover:text-white text-xs font-semibold transition"
+                  >
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    View Analytics
+                  </button>
+                  <button
+                    onClick={() => handleDownloadQuizScores(quiz)}
+                    title="Download student scores (CSV)"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    CSV
+                  </button>
+                </div>
               </div>
             </div>
           ))}
         </div>
       )}
+
+      {/* Past-question practice — recorded per course (scores table) */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span className="text-[11px] font-sans text-blue-600 font-semibold uppercase tracking-wider">
+              PAST QUESTION PRACTICE
+            </span>
+            <h3 className="text-sm font-bold text-slate-900">
+              Students Who Practised ({practice?.practised_count ?? 0}
+              {practice?.enrolled_count ? ` of ${practice.enrolled_count}` : ""})
+            </h3>
+            <p className="text-xs text-slate-500">
+              {practice
+                ? `${practice.total_attempts} attempt${
+                    practice.total_attempts === 1 ? "" : "s"
+                  } - class average ${Number(practice.average_score || 0).toFixed(
+                    1
+                  )}% - best ${Number(practice.highest_score || 0).toFixed(1)}%`
+                : loadingPractice
+                ? "Loading practice scores..."
+                : "Practice attempts are tracked per course in CoursePass."}
+            </p>
+          </div>
+          <button
+            onClick={handleDownloadPractice}
+            disabled={!practice}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] w-full sm:w-auto rounded-xl bg-blue-500 hover:bg-blue-600 disabled:bg-slate-300 text-white text-xs font-semibold transition shrink-0 shadow-md shadow-blue-500/20"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Download Student Scores CSV
+          </button>
+        </div>
+
+        {practice?.students?.some((s) => s.practised) ? (
+          <div className="mt-4 max-h-64 overflow-y-auto rounded-xl border border-slate-100 divide-y divide-slate-100">
+            <div className="hidden sm:grid grid-cols-12 gap-2 px-3 py-2 text-[10px] font-sans uppercase tracking-wider text-slate-400 bg-slate-50">
+              <span className="col-span-5">Student</span>
+              <span className="col-span-3">Matric</span>
+              <span className="col-span-2 text-right">Attempts</span>
+              <span className="col-span-2 text-right">Best / Avg</span>
+            </div>
+            {practice.students
+              .filter((s) => s.practised)
+              .map((s) => (
+                <div
+                  key={s.student_id}
+                  className="grid grid-cols-12 gap-2 px-3 py-2 text-xs items-center"
+                >
+                  <span className="col-span-6 sm:col-span-5 font-semibold text-slate-800 truncate">
+                    {s.name}
+                  </span>
+                  <span className="col-span-3 font-sans text-slate-500 truncate">
+                    {s.matric || "N/A"}
+                  </span>
+                  <span className="col-span-2 text-right font-sans text-slate-700">
+                    {s.attempts}
+                  </span>
+                  <span className="col-span-1 sm:col-span-2 text-right font-sans text-slate-700">
+                    {fmtNum(s.best_score)}% / {fmtNum(s.average_score)}%
+                  </span>
+                </div>
+              ))}
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-slate-400">
+            No student has practised past questions for this course yet.
+          </p>
+        )}
+      </div>
 
       {/* Analytics Drawer/Card if selected */}
       {(loadingAnalytics || selectedQuizAnalytics) && (
@@ -262,18 +420,23 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
           ) : (
             <div>
               <span className="text-[10px] font-sans text-blue-50 uppercase tracking-wider">
-                QUIZ ANALYTICS // COURSEPASS SYNC
+                QUIZ ANALYTICS // STUDENT SCORES
               </span>
               <h4 className="text-base sm:text-lg font-bold text-white mt-0.5 mb-4 pr-8">
                 {selectedQuizAnalytics.quiz_title}
               </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
                 <div className="p-3.5 rounded-xl bg-white/15 border border-white/25">
                   <span className="block text-[10px] font-sans text-blue-100">
-                    TOTAL SUBMISSIONS
+                    STUDENTS WHO PRACTISED
                   </span>
                   <span className="text-xl font-sans font-bold text-white">
-                    {selectedQuizAnalytics.total_submissions}
+                    {selectedQuizAnalytics.attempted_count ??
+                      selectedQuizAnalytics.total_submissions ??
+                      0}
+                    {selectedQuizAnalytics.enrolled_count
+                      ? ` / ${selectedQuizAnalytics.enrolled_count}`
+                      : ""}
                   </span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-white/15 border border-white/25">
@@ -286,13 +449,78 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                 </div>
                 <div className="p-3.5 rounded-xl bg-white/15 border border-white/25">
                   <span className="block text-[10px] font-sans text-blue-100">
-                    SYNC CHANNEL
+                    NOT PRACTISED
                   </span>
-                  <span className="text-sm font-sans font-bold text-blue-50">
-                    SYNC ACTIVE
+                  <span className="text-xl font-sans font-bold text-blue-50">
+                    {selectedQuizAnalytics.not_attempted_count ?? 0}
                   </span>
                 </div>
               </div>
+
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <span className="text-[11px] font-sans text-blue-50 uppercase tracking-wider">
+                  Student Scores
+                </span>
+                <button
+                  onClick={() =>
+                    handleDownloadQuizScores({
+                      id: selectedQuizAnalytics.quiz_id,
+                      title: selectedQuizAnalytics.quiz_title,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-blue-600 hover:bg-blue-50 text-xs font-semibold transition"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download CSV
+                </button>
+              </div>
+
+              {!selectedQuizAnalytics.students?.length ? (
+                <p className="text-xs font-sans text-blue-50/90 py-3">
+                  No students on this course roster yet.
+                </p>
+              ) : (
+                <div className="rounded-xl bg-white/10 border border-white/20 overflow-hidden">
+                  <div className="hidden sm:grid grid-cols-12 gap-2 px-3 py-2 text-[10px] font-sans uppercase tracking-wider text-blue-100 border-b border-white/15">
+                    <span className="col-span-5">Student</span>
+                    <span className="col-span-3">Matric</span>
+                    <span className="col-span-2 text-right">Score</span>
+                    <span className="col-span-2 text-right">Percentage</span>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto divide-y divide-white/10">
+                    {selectedQuizAnalytics.students.map((student) => (
+                      <div
+                        key={student.student_id}
+                        className="grid grid-cols-12 gap-2 px-3 py-2 text-xs items-center"
+                      >
+                        <span className="col-span-6 sm:col-span-5 text-white truncate">
+                          {student.name}
+                          {!student.attempted && (
+                            <span className="ml-1.5 text-[10px] font-sans text-blue-100">
+                              (not practised)
+                            </span>
+                          )}
+                        </span>
+                        <span className="col-span-3 font-sans text-blue-50 truncate">
+                          {student.matric || "N/A"}
+                        </span>
+                        <span className="col-span-2 text-right font-sans text-white">
+                          {student.attempted
+                            ? `${fmtNum(student.score)}/${fmtNum(
+                                student.max_score
+                              )}`
+                            : "—"}
+                        </span>
+                        <span className="col-span-1 sm:col-span-2 text-right font-sans font-semibold text-emerald-300">
+                          {student.attempted
+                            ? `${Number(student.percentage || 0).toFixed(1)}%`
+                            : "—"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -374,7 +602,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                         {csvPreview?.count || 0} question
                         {(csvPreview?.count || 0) === 1 ? "" : "s"} ready
                         {csvPreview?.skipped
-                          ? ` Â· ${csvPreview.skipped} row(s) skipped`
+                          ? ` · ${csvPreview.skipped} row(s) skipped`
                           : ""}
                       </span>
                     </>
