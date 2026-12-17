@@ -4,302 +4,21 @@ import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import {
-  FileText,
   Plus,
   Trash2,
-  ExternalLink,
-  BookOpen,
   Award,
   BarChart3,
   Clock,
   CheckCircle2,
-  Link as LinkIcon,
-  Video,
-  FileCode,
   X,
   Calendar,
   Bell,
   Send,
-  MapPin,
+  UploadCloud,
 } from "lucide-react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-export function CourseMaterialsPanel({ sessionId, accessToken }) {
-  const [materials, setMaterials] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showAddModal, setShowAddModal] = useState(false);
-
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [materialType, setMaterialType] = useState("pdf");
-  const [fileUrl, setFileUrl] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  const fetchMaterials = useCallback(async () => {
-    try {
-      setLoading(true);
-      const res = await axios.get(
-        `${API_URL}lecturer/sessions/${sessionId}/materials`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      setMaterials(Array.isArray(res.data) ? res.data : []);
-    } catch {
-      setMaterials([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [sessionId, accessToken]);
-
-  useEffect(() => {
-    if (sessionId && accessToken) {
-      fetchMaterials();
-    }
-  }, [sessionId, accessToken, fetchMaterials]);
-
-  const handleAddMaterial = async (e) => {
-    e.preventDefault();
-    try {
-      setSubmitting(true);
-      await axios.post(
-        `${API_URL}lecturer/sessions/${sessionId}/materials`,
-        {
-          title: title.trim(),
-          description: description.trim(),
-          material_type: materialType,
-          file_url: fileUrl.trim(),
-        },
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      toast.success("Course material published to CoursePass roster.");
-      setShowAddModal(false);
-      setTitle("");
-      setDescription("");
-      setMaterialType("pdf");
-      setFileUrl("");
-      fetchMaterials();
-    } catch (err) {
-      toast.error(err?.response?.data?.error || "Failed to publish material");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDelete = async (materialId) => {
-    try {
-      await axios.delete(
-        `${API_URL}lecturer/sessions/${sessionId}/materials/${materialId}`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      toast.success("Material removed");
-      setMaterials((prev) => prev.filter((m) => m.id !== materialId));
-    } catch {
-      toast.error("Failed to delete material");
-    }
-  };
-
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90">
-        <div>
-          <span className="text-[11px] font-sans text-blue-600 font-semibold uppercase tracking-wider">
-            COURSEPASS RESOURCE SYNC
-          </span>
-          <h3 className="text-base font-bold text-slate-900">
-            Lecture Notes & Course Materials ({materials.length})
-          </h3>
-          <p className="text-xs text-slate-500">
-            Publish slides, reading links, and syllabi for enrolled students.
-          </p>
-        </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] w-full sm:w-auto rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition shrink-0 shadow-md shadow-blue-500/20"
-        >
-          <Plus className="w-3.5 h-3.5 text-white" />
-          Publish Material
-        </button>
-      </div>
-
-      {loading ? (
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-12 text-center text-xs font-sans text-slate-400 animate-pulse">
-          LOADING COURSE MATERIALS...
-        </div>
-      ) : materials.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-12 text-center">
-          <BookOpen className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <h4 className="text-sm font-bold text-slate-800 mb-1">
-            No Course Materials Published Yet
-          </h4>
-          <p className="text-xs text-slate-500 mb-4 max-w-md mx-auto">
-            Upload lecture slides, PDF handouts, or reference URLs so enrolled students can access them directly in CoursePass.
-          </p>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="px-4 py-2 rounded-xl bg-blue-500 text-white text-xs font-semibold hover:bg-blue-600 transition shadow-md shadow-blue-500/20"
-          >
-            + Publish First Material
-          </button>
-        </div>
-      ) : (
-        <div className="grid md:grid-cols-2 gap-4">
-          {materials.map((mat) => (
-            <div
-              key={mat.id}
-              className="bg-white rounded-2xl border border-slate-200/90 p-5 flex flex-col justify-between hover:border-blue-500/40 transition"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3 mb-3">
-                  <span className="px-2.5 py-1 rounded-md bg-blue-50 border border-blue-200 font-sans text-[10px] uppercase font-bold text-blue-700">
-                    {mat.material_type || "DOCUMENT"}
-                  </span>
-                  <button
-                    onClick={() => handleDelete(mat.id)}
-                    title="Delete Material"
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-                <h4 className="text-sm font-bold text-slate-900 mb-1">
-                  {mat.title}
-                </h4>
-                {mat.description && (
-                  <p className="text-xs text-slate-500 mb-4 line-clamp-2">
-                    {mat.description}
-                  </p>
-                )}
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="font-sans text-[11px] text-slate-400">
-                  {mat.created_at
-                    ? new Date(mat.created_at).toLocaleDateString()
-                    : "Synced"}
-                </span>
-                {mat.file_url ? (
-                  <a
-                    href={mat.file_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700"
-                  >
-                    Open Resource
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                ) : (
-                  <span className="text-slate-400 text-[11px] font-sans">
-                    CATALOG ITEM
-                  </span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {showAddModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-blue-950/70 backdrop-blur-xs p-0 sm:p-4"
-          onClick={() => setShowAddModal(false)}
-        >
-          <div
-            className="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 w-full max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-7 pb-safe shadow-2xl relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setShowAddModal(false)}
-              className="absolute top-4 sm:top-5 right-4 sm:right-5 p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <div className="text-[11px] font-sans text-blue-600 font-semibold uppercase mb-1 pr-8">
-              COURSE MATERIALS // UPLOAD
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-5 pr-8">
-              Publish Course Material
-            </h3>
-
-            <form onSubmit={handleAddMaterial} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                  Material Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Week 4 Lecture Slides — Eigenfaces & CNNs"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                  Format Type
-                </label>
-                <select
-                  value={materialType}
-                  onChange={(e) => setMaterialType(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500"
-                >
-                  <option value="pdf">PDF Document / Lecture Note</option>
-                  <option value="slides">Presentation Slides (PPTX)</option>
-                  <option value="video">Recorded Lecture Video Link</option>
-                  <option value="link">External Reading / Repository Link</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                  Resource URL / Document Link
-                </label>
-                <input
-                  type="url"
-                  value={fileUrl}
-                  onChange={(e) => setFileUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm font-sans outline-none focus:border-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                  Notes / Instructions
-                </label>
-                <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Required reading prior to next week's assessment..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500 resize-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 min-h-[42px] rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 min-h-[42px] rounded-xl bg-blue-500 text-white text-xs font-semibold hover:bg-blue-600 disabled:bg-slate-300 shadow-md shadow-blue-500/20"
-                >
-                  {submitting ? "Publishing..." : "Publish Material"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
   const [quizzes, setQuizzes] = useState([]);
@@ -311,6 +30,12 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
   const [scheduledAt, setScheduledAt] = useState("");
   const [isGraded, setIsGraded] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  // Lecturer-only CSV upload of quiz questions (saved to Past Questions too).
+  const [csvFile, setCsvFile] = useState(null);
+  const [csvText, setCsvText] = useState("");
+  const [csvPreview, setCsvPreview] = useState(null);
+  const [parsingCsv, setParsingCsv] = useState(false);
 
   const [selectedQuizAnalytics, setSelectedQuizAnalytics] = useState(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
@@ -336,25 +61,75 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
     }
   }, [sessionId, accessToken, fetchQuizzes]);
 
+  const resetQuizForm = () => {
+    setTitle("");
+    setDurationMinutes(30);
+    setScheduledAt("");
+    setCsvFile(null);
+    setCsvText("");
+    setCsvPreview(null);
+  };
+
+  const handleCsvSelected = async (file) => {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      toast.error("Please upload a .csv file");
+      return;
+    }
+    try {
+      setParsingCsv(true);
+      const text = await file.text();
+      if (!text.trim()) {
+        toast.error("That CSV file is empty");
+        return;
+      }
+      const form = new FormData();
+      form.append("file", file);
+      if (title.trim()) form.append("topic", title.trim());
+      const res = await axios.post(
+        `${API_URL}lecturer/sessions/${sessionId}/quizzes/parse-csv`,
+        form,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      setCsvFile(file);
+      setCsvText(text);
+      setCsvPreview(res.data);
+      toast.success(
+        `${res.data.count} question${res.data.count === 1 ? "" : "s"} ready from CSV`
+      );
+    } catch (err) {
+      setCsvFile(null);
+      setCsvText("");
+      setCsvPreview(null);
+      toast.error(err?.response?.data?.error || "Could not read that CSV file");
+    } finally {
+      setParsingCsv(false);
+    }
+  };
+
   const handleCreateQuiz = async (e) => {
     e.preventDefault();
     try {
       setSubmitting(true);
-      await axios.post(
+      const res = await axios.post(
         `${API_URL}lecturer/sessions/${sessionId}/quizzes`,
         {
           title: title.trim(),
           duration_minutes: Number(durationMinutes) || 30,
           is_graded: isGraded,
           scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
+          csv_text: csvText || undefined,
         },
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
-      toast.success("Quiz scheduled and synced with CoursePass.");
+      const practiceCount = res?.data?.practice_question_count || 0;
+      toast.success(
+        practiceCount > 0
+          ? `Quiz created with ${res.data.question_count} questions — now practiceable in Past Questions.`
+          : "Quiz scheduled and synced with CoursePass."
+      );
       setShowCreateModal(false);
-      setTitle("");
-      setDurationMinutes(30);
-      setScheduledAt("");
+      resetQuizForm();
       fetchQuizzes();
     } catch (err) {
       toast.error(err?.response?.data?.error || "Failed to schedule quiz");
@@ -553,6 +328,66 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                   placeholder="e.g. Mid-Semester Biometrics & Vision Quiz"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                  Question CSV (Lecturers Only)
+                </label>
+                <label
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (!parsingCsv && !submitting) {
+                      handleCsvSelected(e.dataTransfer.files?.[0]);
+                    }
+                  }}
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 hover:border-blue-400 hover:bg-blue-50/40 px-4 py-5 text-center cursor-pointer transition"
+                >
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    className="hidden"
+                    disabled={parsingCsv || submitting}
+                    onChange={(e) => {
+                      handleCsvSelected(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  <UploadCloud className="w-5 h-5 text-blue-500" />
+                  {parsingCsv ? (
+                    <span className="text-xs font-sans text-slate-500">
+                      Reading CSV...
+                    </span>
+                  ) : csvFile ? (
+                    <>
+                      <span className="text-xs font-semibold text-slate-800">
+                        {csvFile.name}
+                      </span>
+                      <span className="text-[11px] font-sans text-emerald-600">
+                        {csvPreview?.count || 0} question
+                        {(csvPreview?.count || 0) === 1 ? "" : "s"} ready
+                        {csvPreview?.skipped
+                          ? ` · ${csvPreview.skipped} row(s) skipped`
+                          : ""}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-xs font-semibold text-slate-700">
+                        Drop CSV here or click to browse
+                      </span>
+                      <span className="text-[11px] font-sans text-slate-400">
+                        questionText, correct_answer, incorrect_answer_1..3,
+                        explanation, topic, year
+                      </span>
+                    </>
+                  )}
+                </label>
+                <p className="mt-1.5 text-[11px] font-sans text-slate-400">
+                  Uploaded questions are saved to Past Questions so students can
+                  practice them like any other past question.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
