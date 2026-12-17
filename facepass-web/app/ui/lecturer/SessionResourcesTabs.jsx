@@ -50,6 +50,20 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
   const [practice, setPractice] = useState(null);
   const [loadingPractice, setLoadingPractice] = useState(false);
 
+  // Quiz management: edit the quiz, its questions, or delete things.
+  const [manageQuiz, setManageQuiz] = useState(null);
+  const [loadingManage, setLoadingManage] = useState(false);
+  const [savingQuiz, setSavingQuiz] = useState(false);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editDuration, setEditDuration] = useState(30);
+  const [editGraded, setEditGraded] = useState(true);
+  const [editScheduledAt, setEditScheduledAt] = useState("");
+  const [editQuestion, setEditQuestion] = useState(null);
+  const [showAddQuestion, setShowAddQuestion] = useState(false);
+  const [newQuestion, setNewQuestion] = useState(null);
+  const [savingQuestion, setSavingQuestion] = useState(false);
+
   const fetchQuizzes = useCallback(async () => {
     try {
       setLoading(true);
@@ -225,6 +239,232 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
     }
   };
 
+  const isoToLocalInput = (value) => {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+      date.getDate()
+    )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  };
+
+  const applyQuizDetail = (quiz) => {
+    setManageQuiz(quiz);
+    setEditTitle(quiz.title || "");
+    setEditDescription(quiz.description || "");
+    setEditDuration(quiz.duration_minutes || 30);
+    setEditGraded(Boolean(quiz.is_graded));
+    setEditScheduledAt(isoToLocalInput(quiz.scheduled_at));
+    setEditQuestion(null);
+    setShowAddQuestion(false);
+    setNewQuestion(null);
+  };
+
+  const fetchQuizDetail = useCallback(
+    async (quizId) => {
+      try {
+        setLoadingManage(true);
+        const res = await axios.get(
+          `${API_URL}lecturer/sessions/${sessionId}/quizzes/${quizId}`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        applyQuizDetail(res.data);
+      } catch {
+        toast.error("Could not load that quiz.");
+        setManageQuiz(null);
+      } finally {
+        setLoadingManage(false);
+      }
+    },
+    [sessionId, accessToken]
+  );
+
+  const openManageQuiz = (quiz) => {
+    applyQuizDetail({ ...quiz, questions: quiz.questions || [], description: quiz.description || "" });
+    setEditScheduledAt(isoToLocalInput(quiz.scheduled_at));
+    fetchQuizDetail(quiz.id);
+  };
+
+  const handleSaveQuizSettings = async (e) => {
+    e.preventDefault();
+    if (!manageQuiz) return;
+    try {
+      setSavingQuiz(true);
+      const payload = {
+        title: editTitle.trim(),
+        description: editDescription,
+        duration_minutes: Number(editDuration) || 30,
+        is_graded: editGraded,
+      };
+      if (editScheduledAt) {
+        payload.scheduled_at = new Date(editScheduledAt).toISOString();
+      }
+      const res = await axios.patch(
+        `${API_URL}lecturer/sessions/${sessionId}/quizzes/${manageQuiz.id}`,
+        payload,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      applyQuizDetail(res.data.quiz);
+      fetchQuizzes();
+      toast.success("Quiz updated.");
+    } catch (err) {
+      toast.error(err?.response?.data?.error || "Could not update the quiz.");
+    } finally {
+      setSavingQuiz(false);
+    }
+  };
+
+  const handleDeleteQuiz = async () => {
+    if (!manageQuiz) return;
+    if (!window.confirm(`Delete "${manageQuiz.title}" and all its questions?`)) {
+      return;
+    }
+    try {
+      await axios.delete(
+        `${API_URL}lecturer/sessions/${sessionId}/quizzes/${manageQuiz.id}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      toast.success("Quiz deleted.");
+      setManageQuiz(null);
+      fetchQuizzes();
+      fetchPractice();
+    } catch {
+      toast.error("Could not delete the quiz.");
+    }
+  };
+
+  const beginEditQuestion = (question) => {
+    const options =
+      Array.isArray(question.options) && question.options.length
+        ? [...question.options]
+        : [question.correct_option || "", "", ""];
+    setEditQuestion({
+      id: question.id,
+      questionText: question.questionText || question.question_text || "",
+      options,
+      correct: question.correct_option || question.correct_answer || "",
+      explanation: question.explanation || "",
+      points: question.points || 1,
+    });
+  };
+
+  const updateEditQuestionOption = (index, value) => {
+    setEditQuestion((prev) => {
+      if (!prev) return prev;
+      const options = [...prev.options];
+      const wasCorrect = options[index] === prev.correct;
+      options[index] = value;
+      return {
+        ...prev,
+        options,
+        correct: wasCorrect ? value : prev.correct,
+      };
+    });
+  };
+
+  const updateNewQuestionOption = (index, value) => {
+    setNewQuestion((prev) => {
+      if (!prev) return prev;
+      const options = [...prev.options];
+      const wasCorrect = options[index] === prev.correct;
+      options[index] = value;
+      return {
+        ...prev,
+        options,
+        correct: wasCorrect ? value : prev.correct,
+      };
+    });
+  };
+
+  const handleSaveQuestion = async () => {
+    if (!manageQuiz || !editQuestion) return;
+    const options = editQuestion.options.map((o) => o.trim()).filter(Boolean);
+    if (!editQuestion.questionText.trim() || options.length < 2) {
+      toast.error("A question needs text and at least two options.");
+      return;
+    }
+    if (!options.includes(editQuestion.correct)) {
+      toast.error("Pick the correct option.");
+      return;
+    }
+    try {
+      setSavingQuestion(true);
+      await axios.patch(
+        `${API_URL}lecturer/sessions/${sessionId}/quizzes/${manageQuiz.id}/questions/${editQuestion.id}`,
+        {
+          questionText: editQuestion.questionText.trim(),
+          options,
+          correct_option: editQuestion.correct,
+          explanation: editQuestion.explanation,
+          points: Number(editQuestion.points) || 1,
+        },
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      toast.success("Question updated.");
+      setEditQuestion(null);
+      fetchQuizDetail(manageQuiz.id);
+      fetchQuizzes();
+    } catch (err) {
+      toast.error(err?.response?.data?.error || "Could not update the question.");
+    } finally {
+      setSavingQuestion(false);
+    }
+  };
+
+  const handleDeleteQuestion = async (questionId) => {
+    if (!manageQuiz) return;
+    if (!window.confirm("Delete this question?")) return;
+    try {
+      await axios.delete(
+        `${API_URL}lecturer/sessions/${sessionId}/quizzes/${manageQuiz.id}/questions/${questionId}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      toast.success("Question deleted.");
+      fetchQuizDetail(manageQuiz.id);
+      fetchQuizzes();
+    } catch {
+      toast.error("Could not delete the question.");
+    }
+  };
+
+  const handleAddQuestion = async () => {
+    if (!manageQuiz || !newQuestion) return;
+    const options = newQuestion.options.map((o) => o.trim()).filter(Boolean);
+    if (!newQuestion.questionText.trim() || options.length < 2) {
+      toast.error("A question needs text and at least two options.");
+      return;
+    }
+    if (!options.includes(newQuestion.correct)) {
+      toast.error("Pick the correct option.");
+      return;
+    }
+    try {
+      setSavingQuestion(true);
+      await axios.post(
+        `${API_URL}lecturer/sessions/${sessionId}/quizzes/${manageQuiz.id}/questions`,
+        {
+          questionText: newQuestion.questionText.trim(),
+          options,
+          correct_option: newQuestion.correct,
+          explanation: newQuestion.explanation,
+          points: Number(newQuestion.points) || 1,
+        },
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      toast.success("Question added.");
+      setShowAddQuestion(false);
+      setNewQuestion(null);
+      fetchQuizDetail(manageQuiz.id);
+      fetchQuizzes();
+      fetchPractice();
+    } catch (err) {
+      toast.error(err?.response?.data?.error || "Could not add the question.");
+    } finally {
+      setSavingQuestion(false);
+    }
+  };
+
   const fmtNum = (value) =>
     value === null || value === undefined
       ? "—"
@@ -313,11 +553,18 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
+                    onClick={() => openManageQuiz(quiz)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    Manage
+                  </button>
+                  <button
                     onClick={() => handleInspectAnalytics(quiz.id)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-500 text-slate-700 hover:text-white text-xs font-semibold transition"
                   >
                     <BarChart3 className="w-3.5 h-3.5" />
-                    View Analytics
+                    Analytics
                   </button>
                   <button
                     onClick={() => handleDownloadQuizScores(quiz)}
@@ -523,6 +770,346 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Manage Quiz Modal */}
+      {manageQuiz && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-blue-950/70 backdrop-blur-xs p-0 sm:p-4"
+          onClick={() => setManageQuiz(null)}
+        >
+          <div
+            className="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 w-full max-w-2xl max-h-[92dvh] overflow-y-auto p-5 sm:p-7 shadow-2xl relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setManageQuiz(null)}
+              className="absolute top-4 right-4 p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="text-[11px] font-sans text-blue-600 font-semibold uppercase mb-1 pr-8">
+              ASSESSMENT // MANAGE QUIZ
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 mb-4 pr-8">
+              {manageQuiz.title}
+            </h3>
+
+            {loadingManage && !manageQuiz.questions?.length ? (
+              <div className="py-8 text-center text-xs font-sans text-slate-400 animate-pulse">
+                LOADING QUIZ...
+              </div>
+            ) : (
+              <>
+                <form
+                  onSubmit={handleSaveQuizSettings}
+                  className="rounded-2xl border border-slate-200 p-4 space-y-3 mb-5"
+                >
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                      Quiz Title
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                        Duration (Min)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={600}
+                        value={editDuration}
+                        onChange={(e) => setEditDuration(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                        Grading
+                      </label>
+                      <select
+                        value={editGraded ? "graded" : "practice"}
+                        onChange={(e) => setEditGraded(e.target.value === "graded")}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500"
+                      >
+                        <option value="graded">Graded</option>
+                        <option value="practice">Practice</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                        Starts At
+                      </label>
+                      <input
+                        type="datetime-local"
+                        value={editScheduledAt}
+                        onChange={(e) => setEditScheduledAt(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                      Description
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editDescription}
+                      onChange={(e) => setEditDescription(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleDeleteQuiz}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 text-xs font-semibold transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete Quiz
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingQuiz}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 disabled:bg-slate-300 text-white text-xs font-semibold transition shadow-md shadow-blue-500/20"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {savingQuiz ? "Saving..." : "Save Changes"}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h4 className="text-sm font-bold text-slate-900">
+                    Questions ({manageQuiz.question_count ?? (manageQuiz.questions || []).length})
+                  </h4>
+                  <button
+                    onClick={() => {
+                      setEditQuestion(null);
+                      setShowAddQuestion(true);
+                      setNewQuestion({
+                        questionText: "",
+                        options: ["", "", "", ""],
+                        correct: "",
+                        explanation: "",
+                        points: 1,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Question
+                  </button>
+                </div>
+
+                {showAddQuestion && newQuestion && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-2 mb-3">
+                    <textarea
+                      rows={2}
+                      placeholder="Question text"
+                      value={newQuestion.questionText}
+                      onChange={(e) =>
+                        setNewQuestion((prev) => ({ ...prev, questionText: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base sm:text-sm outline-none focus:border-blue-500"
+                    />
+                    <div className="space-y-1.5">
+                      {newQuestion.options.map((opt, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            name="new-correct"
+                            checked={Boolean(opt.trim()) && newQuestion.correct === opt}
+                            disabled={!opt.trim()}
+                            onChange={() =>
+                              setNewQuestion((prev) => ({ ...prev, correct: opt }))
+                            }
+                          />
+                          <input
+                            type="text"
+                            placeholder={`Option ${index + 1}`}
+                            value={opt}
+                            onChange={(e) => updateNewQuestionOption(index, e.target.value)}
+                            className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-base sm:text-sm outline-none focus:border-blue-500"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Explanation (optional)"
+                      value={newQuestion.explanation}
+                      onChange={(e) =>
+                        setNewQuestion((prev) => ({ ...prev, explanation: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base sm:text-sm outline-none focus:border-blue-500"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        onClick={() => {
+                          setShowAddQuestion(false);
+                          setNewQuestion(null);
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={handleAddQuestion}
+                        disabled={savingQuestion}
+                        className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-semibold"
+                      >
+                        {savingQuestion ? "Adding..." : "Add Question"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  {(manageQuiz.questions || []).map((question, index) => {
+                    const options = Array.isArray(question.options) ? question.options : [];
+                    const correct = question.correct_option || question.correct_answer;
+                    const isEditing = editQuestion && editQuestion.id === question.id;
+                    if (isEditing) {
+                      return (
+                        <div
+                          key={question.id}
+                          className="rounded-xl border border-blue-200 bg-blue-50/40 p-3 space-y-2"
+                        >
+                          <textarea
+                            rows={2}
+                            value={editQuestion.questionText}
+                            onChange={(e) =>
+                              setEditQuestion((prev) => ({
+                                ...prev,
+                                questionText: e.target.value,
+                              }))
+                            }
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base sm:text-sm outline-none focus:border-blue-500"
+                          />
+                          <div className="space-y-1.5">
+                            {editQuestion.options.map((opt, optIndex) => (
+                              <div key={optIndex} className="flex items-center gap-2">
+                                <input
+                                  type="radio"
+                                  name={`edit-correct-${question.id}`}
+                                  checked={Boolean(opt.trim()) && editQuestion.correct === opt}
+                                  disabled={!opt.trim()}
+                                  onChange={() =>
+                                    setEditQuestion((prev) => ({
+                                      ...prev,
+                                      correct: opt,
+                                    }))
+                                  }
+                                />
+                                <input
+                                  type="text"
+                                  value={opt}
+                                  onChange={(e) =>
+                                    updateEditQuestionOption(optIndex, e.target.value)
+                                  }
+                                  className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-base sm:text-sm outline-none focus:border-blue-500"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="Explanation (optional)"
+                            value={editQuestion.explanation}
+                            onChange={(e) =>
+                              setEditQuestion((prev) => ({
+                                ...prev,
+                                explanation: e.target.value,
+                              }))
+                            }
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base sm:text-sm outline-none focus:border-blue-500"
+                          />
+                          <div className="flex justify-end gap-2">
+                            <button
+                              onClick={() => setEditQuestion(null)}
+                              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              onClick={handleSaveQuestion}
+                              disabled={savingQuestion}
+                              className="px-4 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-600 disabled:bg-slate-300 text-white text-xs font-semibold"
+                            >
+                              {savingQuestion ? "Saving..." : "Save Question"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div
+                        key={question.id}
+                        className="rounded-xl border border-slate-200 p-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-xs font-semibold text-slate-800 leading-relaxed">
+                            {index + 1}. {question.questionText || question.question_text}
+                          </p>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              onClick={() => beginEditQuestion(question)}
+                              title="Edit question"
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteQuestion(question.id)}
+                              title="Delete question"
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        <ul className="mt-2 space-y-1">
+                          {options.map((opt) => (
+                            <li
+                              key={opt}
+                              className={`text-[11px] px-2 py-1 rounded-md ${
+                                opt === correct
+                                  ? "bg-emerald-50 text-emerald-700 font-semibold"
+                                  : "text-slate-600"
+                              }`}
+                            >
+                              {opt === correct ? "✓ " : "• "}
+                              {opt}
+                            </li>
+                          ))}
+                        </ul>
+                        {question.explanation ? (
+                          <p className="mt-2 text-[11px] text-slate-400">
+                            Explanation: {question.explanation}
+                          </p>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                  {!(manageQuiz.questions || []).length && (
+                    <p className="text-xs text-slate-400 py-3">
+                      This quiz has no questions yet.
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       )}
 
