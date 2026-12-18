@@ -1037,12 +1037,12 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
           onClick={() => setShowCreateModal(false)}
         >
           <div
-            className="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 w-full max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-7 pb-safe shadow-2xl relative"
+            className="bg-white rounded-t-2xl sm:rounded-2xl border border-black w-full max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-7 pb-safe shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowCreateModal(false)}
-              className="absolute top-4 sm:top-5 right-4 sm:right-5 p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              className="absolute top-4 sm:top-5 right-4 sm:right-5 p-1.5 rounded-xl border border-black bg-white text-black hover:bg-slate-50"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1064,7 +1064,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Mid-Semester Biometrics & Vision Quiz"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500"
+                  className="w-full rounded-xl border border-black bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-black"
                 />
               </div>
 
@@ -1080,7 +1080,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                       handleCsvSelected(e.dataTransfer.files?.[0]);
                     }
                   }}
-                  className="flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 hover:border-blue-400 hover:bg-blue-50/40 px-4 py-5 text-center cursor-pointer transition"
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-black bg-white hover:bg-slate-50 px-4 py-5 text-center cursor-pointer transition"
                 >
                   <input
                     type="file"
@@ -1092,7 +1092,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                       e.target.value = "";
                     }}
                   />
-                  <UploadCloud className="w-5 h-5 text-blue-500" />
+                  <UploadCloud className="w-5 h-5 text-black" />
                   {parsingCsv ? (
                     <span className="text-xs font-sans text-slate-500">
                       Reading CSV...
@@ -1137,8 +1137,8 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                         onClick={() => setDurationMinutes(mins)}
                         className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition ${
                           Number(durationMinutes) === mins
-                            ? "bg-blue-500 border-blue-500 text-white"
-                            : "bg-blue-50/30 border-blue-200 text-black"
+                            ? "bg-black border-black text-white"
+                            : "bg-white border-black text-black"
                         }`}
                       >
                         {mins} min
@@ -1153,7 +1153,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(e.target.value)}
                     placeholder="Or enter custom minutes"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm font-sans outline-none focus:border-blue-500"
+                    className="w-full rounded-xl border border-black bg-white px-3.5 py-2.5 text-base sm:text-sm font-sans outline-none focus:border-black"
                   />
                 </div>
                 <div>
@@ -1163,7 +1163,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                   <select
                     value={isGraded ? "graded" : "practice"}
                     onChange={(e) => setIsGraded(e.target.value === "graded")}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500"
+                    className="w-full rounded-xl border border-black bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-black"
                   >
                     <option value="graded">Graded Assessment</option>
                     <option value="practice">Unscored Practice</option>
@@ -1191,8 +1191,8 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                       }}
                       className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition ${
                         startChoice === opt.key
-                          ? "bg-blue-500 border-blue-500 text-white"
-                          : "bg-blue-50/30 border-blue-200 text-black"
+                          ? "bg-black border-black text-white"
+                          : "bg-white border-black text-black"
                       }`}
                     >
                       {opt.label}
@@ -1205,7 +1205,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                     required
                     value={scheduledAt}
                     onChange={(e) => setScheduledAt(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm font-sans outline-none focus:border-blue-500"
+                    className="w-full rounded-xl border border-black bg-white px-3.5 py-2.5 text-base sm:text-sm font-sans outline-none focus:border-black"
                   />
                 )}
               </div>
@@ -1214,7 +1214,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 min-h-[42px] rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
+                  className="px-4 py-2 min-h-[42px] rounded-xl border border-black text-xs font-semibold text-black hover:bg-slate-50"
                 >
                   Cancel
                 </button>

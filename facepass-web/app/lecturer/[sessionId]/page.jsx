@@ -70,7 +70,6 @@ export default function SessionControlRoom() {
     isLoading,
     refetch: refetchDashboard,
   } = useGetSessionDashboardQuery(sessionId, {
-    pollingInterval: 10000,
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
   });
