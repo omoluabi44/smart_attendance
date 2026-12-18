@@ -18,13 +18,6 @@ import {
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
 
-const MATERIAL_TYPES = [
-  { value: "PDF", label: "PDF Document", accept: ".pdf", hint: "Lecture notes, handouts, past papers (.pdf)" },
-  { value: "DOCX", label: "Word Document (.docx)", accept: ".docx", hint: "Editable notes and assignments (.docx)" },
-  { value: "LINK", label: "External Link", accept: "", hint: "Reading repository or video link" },
-  { value: "TEXT", label: "General Text / Announcement", accept: "", hint: "Short note shown directly in CoursePass" },
-];
-
 const TYPE_META = {
   PDF: { label: "PDF", icon: FileText, tone: "bg-blue-50 text-black border-blue-200" },
   DOCX: { label: "DOCX", icon: FileText, tone: "bg-blue-50 text-black border-blue-200" },
@@ -36,17 +29,18 @@ function typeMeta(type) {
   return TYPE_META[String(type || "TEXT").toUpperCase()] || TYPE_META.TEXT;
 }
 
-function validateMaterialFile(file, materialType) {
-  if (!file) return "Choose a PDF or Word (.docx) file to upload.";
+function materialTypeFromName(name) {
+  const lower = String(name || "").toLowerCase();
+  if (lower.endsWith(".pdf")) return "PDF";
+  if (lower.endsWith(".docx")) return "DOCX";
+  return null;
+}
+
+function validateMaterialFile(file) {
+  if (!file) return "Choose a PDF or Word (.docx) file.";
   const name = String(file.name || "").toLowerCase();
-  if (materialType === "PDF" && !name.endsWith(".pdf")) {
-    return "PDF materials must be a .pdf file.";
-  }
-  if (materialType === "DOCX" && !name.endsWith(".docx")) {
-    return "Word materials must be a .docx file.";
-  }
-  if (materialType !== "PDF" && materialType !== "DOCX") {
-    return "Only PDF and .docx files can be uploaded.";
+  if (!name.endsWith(".pdf") && !name.endsWith(".docx")) {
+    return "Upload a PDF or Word (.docx) file.";
   }
   if (file.size > MAX_UPLOAD_BYTES) {
     return "File is too large. Maximum size is 25 MB.";
@@ -71,8 +65,9 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
   const [file, setFile] = useState(null);
   const [externalLink, setExternalLink] = useState("");
 
-  const isFileType = materialType === "PDF" || materialType === "DOCX";
-  const activeType = MATERIAL_TYPES.find((t) => t.value === materialType) || MATERIAL_TYPES[0];
+  const isLegacyNonFile =
+    Boolean(editing) && (materialType === "LINK" || materialType === "TEXT");
+  const isFileType = !isLegacyNonFile;
 
   const resetForm = () => {
     setTitle("");
@@ -135,21 +130,16 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
       setFile(null);
       return;
     }
-    const error = validateMaterialFile(selected, materialType);
-    if (error) {
-      setFormError(error);
+    const detectedType = materialTypeFromName(selected.name);
+    const error = validateMaterialFile(selected);
+    if (error || !detectedType) {
+      setFormError(error || "Upload a PDF or Word (.docx) file.");
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
+    setMaterialType(detectedType);
     setFile(selected);
-  };
-
-  const handleTypeChange = (value) => {
-    setMaterialType(value);
-    setFormError("");
-    setFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const uploadFileToStorage = async (selectedFile, type) => {
@@ -201,27 +191,30 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
       return;
     }
     if (isFileType && !editing && !file) {
-      setFormError("Choose a PDF or Word (.docx) file to upload.");
+      setFormError("Choose a PDF or Word (.docx) file.");
       return;
     }
     if (isFileType && file) {
-      const error = validateMaterialFile(file, materialType);
+      const error = validateMaterialFile(file);
       if (error) {
         setFormError(error);
         return;
       }
     }
+    const effectiveType = file
+      ? materialTypeFromName(file.name) || materialType
+      : materialType;
 
     try {
       setSubmitting(true);
       let s3Key = null;
       if (isFileType && file) {
-        s3Key = await uploadFileToStorage(file, materialType);
+        s3Key = await uploadFileToStorage(file, effectiveType);
       }
 
       const payload = {
         title: cleanTitle,
-        material_type: materialType,
+        material_type: effectiveType,
         description: description.trim(),
       };
       if (isFileType) {
@@ -280,24 +273,19 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-blue-100">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-blue-100">
         <div>
-          <span className="text-[11px] font-sans text-black font-semibold uppercase tracking-wider">
-            COURSEPASS RESOURCE SYNC
-          </span>
           <h3 className="text-base font-bold text-black">
-            Lecture Notes &amp; Course Materials ({materials.length})
+            Course Materials ({materials.length})
           </h3>
-          <p className="text-xs text-black">
-            Upload PDF or Word (.docx) documents, reading links, and notes for enrolled students.
-          </p>
+          <p className="text-xs text-black mt-1">PDF or Word files</p>
         </div>
         <button
           onClick={openCreateModal}
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] w-full sm:w-auto rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition shrink-0 shadow-md shadow-blue-500/20"
         >
           <Plus className="w-3.5 h-3.5 text-white" />
-          Publish Material
+          Publish
         </button>
       </div>
 
@@ -306,19 +294,19 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
           LOADING COURSE MATERIALS...
         </div>
       ) : materials.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-blue-100 p-12 text-center">
+        <div className="bg-white rounded-2xl border border-blue-100 p-8 text-center">
           <BookOpen className="w-10 h-10 text-blue-200 mx-auto mb-3" />
           <h4 className="text-sm font-bold text-black mb-1">
-            No Course Materials Published Yet
+            No materials yet
           </h4>
           <p className="text-xs text-black mb-4 max-w-md mx-auto">
-            Upload lecture slides as PDF or Word documents, or share reading links and announcements so enrolled students can access them in CoursePass.
+            Upload a PDF or Word file.
           </p>
           <button
             onClick={openCreateModal}
             className="px-4 py-2 rounded-xl bg-blue-500 text-white text-xs font-semibold hover:bg-blue-600 transition shadow-md shadow-blue-500/20"
           >
-            + Publish First Material
+            + Publish
           </button>
         </div>
       ) : (
@@ -422,13 +410,13 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
             <div className="text-[11px] font-sans text-black font-semibold uppercase mb-1 pr-8">
               COURSE MATERIALS // {editing ? "EDIT" : "UPLOAD"}
             </div>
-            <h3 className="text-lg font-bold text-black mb-5 pr-8">
-              {editing ? "Edit Course Material" : "Publish Course Material"}
+            <h3 className="text-lg font-bold text-black mb-6 pr-8">
+              {editing ? "Edit Material" : "New Material"}
             </h3>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1.5">
                   Material Title
                 </label>
                 <input
@@ -437,38 +425,19 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Week 4 Lecture Slides"
-                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm text-black outline-none focus:border-blue-500"
+                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-4 py-3 text-base sm:text-sm text-black outline-none focus:border-blue-500"
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1">
-                  Material Type
-                </label>
-                <select
-                  value={materialType}
-                  onChange={(e) => handleTypeChange(e.target.value)}
-                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm text-black outline-none focus:border-blue-500"
-                >
-                  {MATERIAL_TYPES.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-black mt-1">{activeType.hint}</p>
               </div>
 
               {isFileType && (
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1">
-                    {materialType === "DOCX" ? "Word File (.docx)" : "PDF File (.pdf)"}
-                    {editing ? " — optional replacement" : ""}
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1.5">
+                    File
                   </label>
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept={activeType.accept}
+                    accept=".pdf,.docx"
                     onChange={handleFileChange}
                     className="sr-only"
                     id="course-material-file"
@@ -482,24 +451,30 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                     </span>
                     <span className="min-w-0">
                       <span className="block text-xs font-semibold text-black truncate">
-                        {file ? file.name : editing?.file_name ? `${editing.file_name} (keep current file)` : `Choose a ${materialType} file`}
+                        {file
+                          ? file.name
+                          : editing?.file_name
+                          ? "Keep current file"
+                          : "Choose PDF or Word file"}
                       </span>
-                      <span className="block text-[11px] text-black">
+                      <span className="block text-[11px] text-black mt-0.5">
                         {file
                           ? `${(file.size / (1024 * 1024)).toFixed(2)} MB — click to change`
-                          : "Maximum 25 MB"}
+                          : editing?.file_name
+                          ? "Click to replace current file"
+                          : "PDF or DOCX · max 25 MB"}
                       </span>
                     </span>
                   </label>
                   {uploading && (
-                    <div className="mt-2">
+                    <div className="mt-3">
                       <div className="h-1.5 w-full rounded-full bg-blue-100 overflow-hidden">
                         <div
                           className="h-full bg-blue-500 transition-all"
                           style={{ width: `${uploadProgress}%` }}
                         />
                       </div>
-                      <p className="text-[11px] text-black mt-1">
+                      <p className="text-[11px] text-black mt-1.5">
                         Uploading {uploadProgress}%...
                       </p>
                     </div>
@@ -524,8 +499,8 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
               )}
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1">
-                  {materialType === "TEXT" ? "Announcement / Note Text" : "Description / Instructions"}
+                <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1.5">
+                  {materialType === "TEXT" ? "Note text" : "Description"}
                 </label>
                 <textarea
                   rows={3}
@@ -535,9 +510,9 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                   placeholder={
                     materialType === "TEXT"
                       ? "Class moved to Room 204 this week..."
-                      : "Required reading prior to next week's assessment..."
+                      : "Required reading before next week's assessment..."
                   }
-                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm text-black outline-none focus:border-blue-500 resize-none"
+                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-4 py-3 text-base sm:text-sm text-black outline-none focus:border-blue-500 resize-none"
                 />
               </div>
 
@@ -547,19 +522,19 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={closeModal}
                   disabled={submitting || uploading}
-                  className="px-4 py-2 min-h-[42px] rounded-xl border border-blue-200 text-xs font-semibold text-black disabled:opacity-50"
+                  className="px-4 py-3 min-h-[42px] rounded-xl border border-blue-200 text-xs font-semibold text-black disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || uploading}
-                  className="px-5 py-2 min-h-[42px] rounded-xl bg-blue-500 text-white text-xs font-semibold hover:bg-blue-600 disabled:bg-blue-300 shadow-md shadow-blue-500/20"
+                  className="px-5 py-3 min-h-[42px] rounded-xl bg-blue-500 text-white text-xs font-semibold hover:bg-blue-600 disabled:bg-blue-300 shadow-md shadow-blue-500/20"
                 >
                   {submitting || uploading
                     ? uploading
