@@ -115,7 +115,7 @@ const DashboardGateModal = () => {
                 <Lock size={28} className="text-[#007BFF]" />
               </div>
               <h2 className="text-3xl font-bold text-gray-900 tracking-tight">
-                Vibe check? <span className="text-[#007BFF]">Locked.</span>
+                Vibe check? <span className="text-black">Locked.</span>
               </h2>
               <p className="text-gray-500 text-lg leading-relaxed">
                 Drop a resource to unlock your full dashboard access.
@@ -213,7 +213,7 @@ const DashboardGateModal = () => {
               </button>
               <div className="text-right">
                 <span className="text-[10px] text-gray-400 uppercase font-black tracking-widest">Linked Course</span>
-                <h3 className="font-black text-lg text-[#007BFF]">{courseData?.courseID}</h3>
+                <h3 className="font-black text-lg text-black">{courseData?.courseID}</h3>
               </div>
             </div>
 

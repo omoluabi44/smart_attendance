@@ -18,16 +18,16 @@ export default function AboutPage() {
         <div className="relative z-10 max-w-4xl mx-auto">
           <h1 className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mb-6">
             Learning Made Smarter, <br className="hidden sm:block" />
-            <span className="text-blue-200">Not Harder.</span>
+            <span className="text-white">Not Harder.</span>
           </h1>
-          <p className="text-lg sm:text-xl text-blue-100 max-w-2xl mx-auto mb-8 leading-relaxed">
+          <p className="text-lg sm:text-xl text-white max-w-2xl mx-auto mb-8 leading-relaxed">
             We are redefining how Nigerian university students study, prepare, and succeed using the power of AI.
           </p>
           {/* CTA Buttons */}
           <div className="flex justify-center gap-4">
             <Link 
               href="/login" 
-              className="bg-white text-blue-700 font-bold py-3 px-8 rounded-full hover:bg-gray-100 transition-colors shadow-lg"
+              className="bg-white text-black font-bold py-3 px-8 rounded-full hover:bg-gray-100 transition-colors shadow-lg"
             >
               Sign In
             </Link>
@@ -45,7 +45,7 @@ export default function AboutPage() {
       <section className="py-16 px-6 sm:px-12 lg:px-20 max-w-6xl mx-auto">
         <div className="grid md:grid-cols-2 gap-12 items-center">
           <div>
-            <h2 className="text-sm font-bold text-blue-600 uppercase tracking-widest mb-2">Our Story</h2>
+            <h2 className="text-sm font-bold text-black uppercase tracking-widest mb-2">Our Story</h2>
             <h3 className="text-3xl font-bold text-gray-900 mb-6">Born from the Campus Struggle</h3>
             <p className="text-gray-600 mb-4 leading-relaxed">
               Coursepass was born out of a simple observation: <strong>Nigerian students work incredibly hard, but the tools available to them haven&apos;t evolved.</strong>
@@ -68,7 +68,7 @@ export default function AboutPage() {
       {/* 3. OMOLUABIGPT FEATURE HIGHLIGHT */}
       <section className="bg-gray-50 py-20 px-6">
         <div className="max-w-5xl mx-auto text-center">
-          <div className="inline-block bg-blue-100 text-blue-700 px-4 py-1 rounded-full text-sm font-bold mb-6">
+          <div className="inline-block bg-blue-100 text-black px-4 py-1 rounded-full text-sm font-bold mb-6">
             Meet Our AI Engine
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6">
@@ -119,7 +119,7 @@ export default function AboutPage() {
           </p>
           <div className="border-t border-gray-200 pt-8 mt-8">
             <p className="text-sm text-gray-500 mb-4">Are you a School Administrator?</p>
-            <Link href="/contact" className="text-blue-600 font-semibold hover:underline">
+            <Link href="/contact" className="text-black font-semibold hover:underline">
               Partner with Coursepass &rarr;
             </Link>
           </div>

@@ -30,7 +30,7 @@ export default function FacePassLanding() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-slate-900 selection:bg-blue-500/20 selection:text-blue-900 overflow-x-hidden">
+    <div className="min-h-screen bg-[#FAFAFA] text-slate-900 selection:bg-blue-500/20 selection:text-black overflow-x-hidden">
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-20 flex items-center justify-between gap-2">
           <Link href="/" className="focus:outline-none shrink-0">
@@ -39,7 +39,7 @@ export default function FacePassLanding() {
 
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
             {nav.map((item) => (
-              <a key={item.href} href={item.href} className="hover:text-blue-500 transition-colors">
+              <a key={item.href} href={item.href} className="hover:text-black transition-colors">
                 {item.label}
               </a>
             ))}
@@ -73,7 +73,7 @@ export default function FacePassLanding() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2.5 text-center rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-600 border border-slate-200/70 transition"
+                  className="px-3 py-2.5 text-center rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-black border border-slate-200/70 transition"
                 >
                   {item.label}
                 </a>
@@ -92,12 +92,12 @@ export default function FacePassLanding() {
               <h1
                 className={`${montserrat.className} text-3xl sm:text-5xl font-extrabold text-slate-950 tracking-tight leading-[1.1]`}
               >
-                Smart attendance for <span className="text-blue-500">lecturers.</span>
+                Smart attendance for <span className="text-black">lecturers.</span>
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-lg">
                 Scan a class in seconds, share materials, run quizzes, and track{" "}
-                <span className="font-semibold text-blue-600">75% eligibility</span>.
+                <span className="font-semibold text-black">75% eligibility</span>.
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -232,7 +232,7 @@ export default function FacePassLanding() {
         <div className="rounded-2xl sm:rounded-3xl bg-blue-500 text-white p-6 sm:p-10 border border-blue-600 relative overflow-hidden">
           <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
           <div className="max-w-xl space-y-4 relative z-10">
-            <div className="inline-flex items-center gap-2 text-blue-50">
+            <div className="inline-flex items-center gap-2 text-white">
               <LockClosedIcon className="w-4 h-4" />
               <span className={`${inter.className} text-xs uppercase tracking-wider font-semibold`}>
                 Privacy
@@ -241,12 +241,12 @@ export default function FacePassLanding() {
             <h2 className={`${montserrat.className} text-2xl sm:text-3xl font-extrabold tracking-tight`}>
               Faces are processed in the cloud.
             </h2>
-            <p className="text-blue-50 text-sm sm:text-base">
+            <p className="text-white text-sm sm:text-base">
               Nothing is stored on your device.
             </p>
             <Link
               href={ctaHref}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-blue-50 text-blue-600 font-semibold text-sm transition-all shadow-lg shadow-blue-950/20"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-blue-50 text-black font-semibold text-sm transition-all shadow-lg shadow-blue-950/20"
             >
               {ctaLabel}
               <ArrowRightIcon className="w-4 h-4" />

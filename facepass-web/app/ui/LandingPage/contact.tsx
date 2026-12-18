@@ -53,7 +53,7 @@ export default function ContactPage() {
         <h1 className="text-3xl sm:text-4xl font-bold text-white mb-4">
           Get in Touch
         </h1>
-        <p className="text-blue-100 text-lg max-w-2xl mx-auto">
+        <p className="text-white text-lg max-w-2xl mx-auto">
           Have questions about CoursePass, partnership inquiries, or just want to say hi? 
           We&apos;d love to hear from you.
         </p>
@@ -118,7 +118,7 @@ export default function ContactPage() {
                 <p className="text-gray-600 mt-2">Thanks for reaching out. We&apos;ll be in touch shortly.</p>
                 <button 
                   onClick={() => setSubmitted(false)}
-                  className="mt-6 text-blue-600 font-medium hover:underline"
+                  className="mt-6 text-black font-medium hover:underline"
                 >
                   Send another message
                 </button>

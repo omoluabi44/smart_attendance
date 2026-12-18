@@ -123,7 +123,7 @@ export default function StudentAuditDrawer({
         {/* Top Drawer Header */}
         <div className="px-4 sm:px-6 py-4 sm:py-5 bg-blue-500 text-white flex items-center justify-between gap-3 border-b border-blue-600">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[10px] sm:text-[11px] font-sans text-blue-50 uppercase tracking-wider truncate">
+            <div className="flex items-center gap-2 text-[10px] sm:text-[11px] font-sans text-white uppercase tracking-wider truncate">
               <span>STUDENT ATTENDANCE RECORD</span>
             </div>
             <h2 className="text-base sm:text-lg font-bold text-white mt-0.5 truncate">
@@ -133,7 +133,7 @@ export default function StudentAuditDrawer({
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={handleDownloadStudentCSV}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl bg-white hover:bg-blue-50 text-blue-600 text-xs font-bold transition shadow-md shadow-blue-950/20"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl bg-white hover:bg-blue-50 text-black text-xs font-bold transition shadow-md shadow-blue-950/20"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
@@ -297,7 +297,7 @@ export default function StudentAuditDrawer({
                             rec.status === "present"
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : rec.status === "excused"
-                              ? "bg-blue-50 text-blue-700 border border-blue-200"
+                              ? "bg-blue-50 text-black border border-blue-200"
                               : "bg-rose-50 text-rose-700 border border-rose-200"
                           }`}
                         >
@@ -326,7 +326,7 @@ export default function StudentAuditDrawer({
                         <span className="text-xs font-semibold text-slate-800">
                           {quiz.title}
                         </span>
-                        <span className="font-sans text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200">
+                        <span className="font-sans text-xs font-bold text-black bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200">
                           {quiz.score} / {quiz.total_score}
                         </span>
                       </div>

@@ -491,7 +491,7 @@ export default function AdminCommandCenter() {
         {/* ── 4 Executive Telemetry Cards ── */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/90 shadow-2xs flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-sans text-blue-100 uppercase">
+            <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-sans text-black uppercase">
               <span className="truncate">FACULTY &amp; ADMINS</span>
               <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />
             </div>
@@ -502,7 +502,7 @@ export default function AdminCommandCenter() {
                   : (overview?.total_lecturers || 0) +
                     (overview?.total_admins || 0)}
               </span>
-              <span className="text-[10px] sm:text-[11px] font-sans text-blue-600 bg-blue-50 border border-blue-200/60 px-1.5 sm:px-2 py-0.5 rounded">
+              <span className="text-[10px] sm:text-[11px] font-sans text-black bg-blue-50 border border-blue-200/60 px-1.5 sm:px-2 py-0.5 rounded">
                 {overview?.total_lecturers || 0} LECTURERS
               </span>
             </div>
@@ -540,7 +540,7 @@ export default function AdminCommandCenter() {
 
           <div className="bg-blue-500 text-white rounded-2xl p-3.5 sm:p-5 border border-blue-600 shadow-sm flex flex-col justify-between relative overflow-hidden">
             <div className="absolute inset-0 bg-vision-grid-dark opacity-30 pointer-events-none" />
-            <div className="relative z-10 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-sans text-blue-100 uppercase">
+            <div className="relative z-10 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-sans text-white uppercase">
               <span className="truncate">STUDENTS &amp; SCANS</span>
               <ScanFace className="w-4 h-4 text-white shrink-0" />
             </div>
@@ -548,7 +548,7 @@ export default function AdminCommandCenter() {
               <span className="text-2xl sm:text-3xl font-bold font-sans tracking-tight text-white">
                 {loadingOverview ? "—" : overview?.total_students || 0}
               </span>
-              <span className="text-[10px] font-sans text-blue-50 bg-white/15 border border-white/30 px-1.5 sm:px-2 py-0.5 rounded">
+              <span className="text-[10px] font-sans text-white bg-white/15 border border-white/30 px-1.5 sm:px-2 py-0.5 rounded">
                 {overview?.total_attendance_logs || 0} LOGS
               </span>
             </div>
@@ -635,7 +635,7 @@ export default function AdminCommandCenter() {
                     className={`px-3 py-1.5 rounded-lg text-xs font-sans font-semibold transition shrink-0 ${
                       roleFilter === tab.key
                         ? "bg-blue-500 text-white shadow-xs"
-                        : "bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-600"
+                        : "bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-black"
                     }`}
                   >
                     {tab.label}
@@ -746,7 +746,7 @@ export default function AdminCommandCenter() {
                                 u.role === "admin"
                                   ? "bg-blue-500 text-white border-blue-500"
                                   : u.role === "lecturer"
-                                  ? "bg-blue-50 text-blue-700 border-blue-200"
+                                  ? "bg-blue-50 text-black border-blue-200"
                                   : "bg-slate-100 text-slate-700 border-slate-200"
                               }`}
                             >
@@ -837,7 +837,7 @@ export default function AdminCommandCenter() {
                                     u.role === "admin"
                                       ? "bg-blue-500 text-white border-blue-500"
                                       : u.role === "lecturer"
-                                      ? "bg-blue-50 text-blue-700 border-blue-200"
+                                      ? "bg-blue-50 text-black border-blue-200"
                                       : "bg-slate-100 text-slate-700 border-slate-200"
                                   }`}
                                 >
@@ -886,7 +886,7 @@ export default function AdminCommandCenter() {
                                     disabled={resettingPassword}
                                     onClick={() => handleResetUserPassword(u)}
                                     title="Generate a new temporary password & force password change on next login"
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-600 font-semibold text-[11px] transition"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-black font-semibold text-[11px] transition"
                                   >
                                     <KeyRound className="w-3 h-3" />
                                     <span>Reset Temp Password</span>
@@ -1031,7 +1031,7 @@ export default function AdminCommandCenter() {
                                 setAssignModalSession(s);
                                 setSelectedLecturerToAssign("");
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-dashed border-blue-300 text-blue-600 hover:bg-blue-50 text-xs font-semibold transition"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-dashed border-blue-300 text-black hover:bg-blue-50 text-xs font-semibold transition"
                             >
                               <Plus className="w-3 h-3" />
                               Assign Lecturer
@@ -1129,7 +1129,7 @@ export default function AdminCommandCenter() {
                                     setAssignModalSession(s);
                                     setSelectedLecturerToAssign("");
                                   }}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-dashed border-blue-300 text-blue-600 hover:bg-blue-50 text-[11px] font-semibold transition"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-dashed border-blue-300 text-black hover:bg-blue-50 text-[11px] font-semibold transition"
                                 >
                                   <Plus className="w-3 h-3" />
                                   Assign Lecturer
@@ -1179,7 +1179,7 @@ export default function AdminCommandCenter() {
                   <span className="font-sans text-xs font-bold uppercase tracking-wider text-slate-800">
                     COURSEPASS CENTRAL HUB CATALOG ({allCourses.length})
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-blue-50 border border-blue-200/70 text-[10px] font-sans font-semibold text-blue-600">
+                  <span className="px-2 py-0.5 rounded bg-blue-50 border border-blue-200/70 text-[10px] font-sans font-semibold text-black">
                     SYNCED
                   </span>
                 </div>
@@ -1221,7 +1221,7 @@ export default function AdminCommandCenter() {
                             {c.courseName}
                           </p>
                         </div>
-                        <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-600 text-[10px] font-sans font-medium shrink-0">
+                        <span className="px-2 py-0.5 rounded bg-blue-50 text-black text-[10px] font-sans font-medium shrink-0">
                           CoursePass
                         </span>
                       </div>
@@ -1346,7 +1346,7 @@ export default function AdminCommandCenter() {
                 <button
                   type="button"
                   onClick={() => setLecPassword(generateClientPassword(10))}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-black hover:text-black"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>Auto-Generate</span>
@@ -1465,7 +1465,7 @@ export default function AdminCommandCenter() {
               <div className="space-y-2 text-xs font-sans">
                 <div className="flex items-center justify-between bg-white/15 px-3 py-2 rounded-xl border border-white/25">
                   <div>
-                    <span className="text-[10px] text-blue-100 block">
+                    <span className="text-[10px] text-white block">
                       LOGIN EMAIL
                     </span>
                     <span className="text-white">
@@ -1489,7 +1489,7 @@ export default function AdminCommandCenter() {
 
                 <div className="flex items-center justify-between bg-white/15 px-3 py-2 rounded-xl border border-white/25">
                   <div>
-                    <span className="text-[10px] text-blue-100 block">
+                    <span className="text-[10px] text-white block">
                       TEMPORARY PASSWORD
                     </span>
                     <span className="text-emerald-400 font-bold text-sm">
@@ -1779,7 +1779,7 @@ function Modal({ badge, title, subtitle, onClose, children }) {
           <span>Cancel</span>
         </button>
         {badge && (
-          <div className="text-[10px] sm:text-[11px] font-sans font-semibold text-blue-600 uppercase tracking-wider mb-1 pr-20">
+          <div className="text-[10px] sm:text-[11px] font-sans font-semibold text-black uppercase tracking-wider mb-1 pr-20">
             {badge}
           </div>
         )}

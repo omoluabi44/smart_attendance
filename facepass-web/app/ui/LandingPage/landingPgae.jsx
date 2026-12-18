@@ -26,7 +26,7 @@ const HeroSection = () => {
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
                             </span>
-                            <span className="text-sm font-medium text-blue-600 tracking-wide lowercase">
+                            <span className="text-sm font-medium text-black tracking-wide lowercase">
                                 Join 2,000+ students winning
                             </span>
                         </div>
@@ -34,7 +34,7 @@ const HeroSection = () => {
                         {/* Headline */}
                         <h1 className="text-5xl lg:text-7xl font-bold text-slate-900 leading-[1.1] mb-6 tracking-tight">
                             First Class is <br />
-                            <span className="text-blue-500">easy</span> with <span className="relative whitespace-nowrap">
+                            <span className="text-black">easy</span> with <span className="relative whitespace-nowrap">
                                 CoursePass
                                 {/* Underline decoration */}
                                 <svg className="absolute -bottom-2 left-0 w-full h-3 text-blue-400 opacity-60" viewBox="0 0 100 10" preserveAspectRatio="none">

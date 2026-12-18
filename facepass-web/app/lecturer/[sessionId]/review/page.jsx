@@ -208,7 +208,7 @@ export default function AttendanceReviewPage() {
           <div className="mx-auto h-16 w-16 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center">
             <Check className="h-8 w-8 text-blue-600" aria-hidden="true" />
           </div>
-          <p className="font-sans text-2xl font-extrabold text-blue-900">
+          <p className="font-sans text-2xl font-extrabold text-black">
             {taken.marked_present_count ?? rows.length} marked present
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -223,7 +223,7 @@ export default function AttendanceReviewPage() {
             <button
               type="button"
               onClick={back}
-              className="inline-flex items-center justify-center h-12 px-5 rounded-xl bg-white border border-blue-500 text-blue-600 font-bold text-sm transition"
+              className="inline-flex items-center justify-center h-12 px-5 rounded-xl bg-white border border-blue-500 text-black font-bold text-sm transition"
             >
               Back to session
             </button>
@@ -264,7 +264,7 @@ export default function AttendanceReviewPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search name or matric"
             aria-label="Search students by name or matric"
-            className="w-full rounded-xl border border-blue-300 bg-white pl-10 pr-10 py-3 text-sm font-sans text-blue-950 placeholder:text-blue-400 focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-blue-500"
+            className="w-full rounded-xl border border-blue-300 bg-white pl-10 pr-10 py-3 text-sm font-sans text-black placeholder:text-black/50 focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-blue-500"
           />
           {searching && (
             <Loader2
@@ -282,10 +282,10 @@ export default function AttendanceReviewPage() {
                 className="flex items-center gap-3 px-3 py-2.5 bg-white"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="font-sans text-sm font-bold text-blue-950 truncate">
+                  <p className="font-sans text-sm font-bold text-black truncate">
                     {s.name || "Student"}
                   </p>
-                  <p className="font-sans text-xs text-blue-600 truncate">
+                  <p className="font-sans text-xs text-black truncate">
                     {s.matric_number || "—"} · {s.department || "—"}
                   </p>
                 </div>
@@ -321,7 +321,7 @@ export default function AttendanceReviewPage() {
                   <tr>
                     <td
                       colSpan={5}
-                      className="px-3 py-8 text-center font-sans text-sm text-blue-500"
+                      className="px-3 py-8 text-center font-sans text-sm text-black"
                     >
                       No students yet — search above.
                     </td>
@@ -329,16 +329,16 @@ export default function AttendanceReviewPage() {
                 ) : (
                   rows.map((r) => (
                     <tr key={r.student_id} className="bg-white">
-                      <td className="px-3 py-2.5 font-sans text-sm font-semibold text-blue-950">
+                      <td className="px-3 py-2.5 font-sans text-sm font-semibold text-black">
                         {r.name || "Student"}
                       </td>
-                      <td className="px-3 py-2.5 font-sans text-sm text-blue-700">
+                      <td className="px-3 py-2.5 font-sans text-sm text-black">
                         {r.matric || "—"}
                       </td>
-                      <td className="px-3 py-2.5 font-sans text-sm text-blue-700">
+                      <td className="px-3 py-2.5 font-sans text-sm text-black">
                         {r.department || "—"}
                       </td>
-                      <td className="px-3 py-2.5 font-sans text-sm font-bold text-blue-800">
+                      <td className="px-3 py-2.5 font-sans text-sm font-bold text-black">
                         {r.confidence != null
                           ? `${r.confidence.toFixed(1)}%`
                           : "Manual"}
@@ -368,7 +368,7 @@ export default function AttendanceReviewPage() {
           <button
             type="button"
             onClick={back}
-            className="h-12 px-4 rounded-xl bg-white border border-blue-500 text-blue-600 text-sm font-bold transition"
+            className="h-12 px-4 rounded-xl bg-white border border-blue-500 text-black text-sm font-bold transition"
           >
             Re-scan
           </button>

@@ -184,7 +184,7 @@ export default function Sidebar({
               <Link
                 href="/lecturer"
                 onClick={() => setIsOpen(false)}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-blue-50/60 hover:text-blue-600 transition"
+                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-blue-50/60 hover:text-black transition"
               >
                 <div className="flex items-center gap-2.5">
                   <LayoutDashboard className="w-4 h-4 text-blue-500" />
@@ -237,7 +237,7 @@ export default function Sidebar({
                 onProvisionClick();
                 setIsOpen(false);
               }}
-              className="w-full mt-1 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-600 hover:bg-blue-100/80 transition"
+              className="w-full mt-1 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-blue-50 text-black hover:bg-blue-100/80 transition"
             >
               <UserPlus className="w-4 h-4" />
               <span>Add Lecturer</span>

@@ -101,7 +101,7 @@ export default function LoginForm() {
         <div className="mb-5 sm:mb-6 flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-600 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-black transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back
@@ -236,14 +236,14 @@ export default function LoginForm() {
         </div>
 
         {/* Mobile strip */}
-        <div className="mt-4 lg:hidden rounded-xl bg-blue-500 border border-blue-600 p-3.5 text-blue-50 flex items-center justify-between gap-3">
+        <div className="mt-4 lg:hidden rounded-xl bg-blue-500 border border-blue-600 p-3.5 text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
             <span className="text-[11px] font-medium truncate">
               CoursePass · FacePass
             </span>
           </div>
-          <span className="text-[10px] font-bold text-blue-50 uppercase tracking-wider shrink-0">
+          <span className="text-[10px] font-bold text-white uppercase tracking-wider shrink-0">
             SECURE
           </span>
         </div>

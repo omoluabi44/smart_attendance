@@ -124,7 +124,7 @@ export default function InstantNotificationModal({
           <span className="p-1.5 rounded-lg bg-blue-500 text-white">
             <Bell className="w-4 h-4" />
           </span>
-          <span className="text-[11px] font-sans text-blue-600 font-semibold uppercase tracking-wider">
+          <span className="text-[11px] font-sans text-black font-semibold uppercase tracking-wider">
             INSTANT NOTIFICATION // {courseID || "COURSE"}
           </span>
         </div>

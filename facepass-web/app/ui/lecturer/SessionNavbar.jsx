@@ -83,7 +83,7 @@ export default function SessionNavbar({
         <span
           className={`text-[11px] tracking-tight ${
             isActive
-              ? "font-extrabold text-[#007BFF]"
+              ? "font-extrabold text-black"
               : "font-semibold text-slate-400 group-hover:text-slate-600"
           }`}
         >
@@ -102,7 +102,7 @@ export default function SessionNavbar({
           <div className="flex items-center justify-between gap-3 pt-3 pb-2 border-b border-slate-100">
             <Link
               href="/lecturer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 hover:text-[#007BFF] bg-slate-50 hover:bg-blue-50/60 border border-slate-200/80 hover:border-blue-200 transition-all active:scale-95"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 hover:text-black bg-slate-50 hover:bg-blue-50/60 border border-slate-200/80 hover:border-blue-200 transition-all active:scale-95"
             >
               <ArrowLeft className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Back to Courses</span>
@@ -146,11 +146,15 @@ export default function SessionNavbar({
                   aria-current={isActive ? "page" : undefined}
                   className={`relative flex items-center gap-1.5 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors duration-200 ${
                     isActive
-                      ? "text-[#007BFF]"
+                      ? "text-black"
                       : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isActive ? "text-[#007BFF]" : ""
+                    }`}
+                  />
                   {item.label}
                   {isActive && (
                     <span className="absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-[#007BFF]" />
@@ -213,7 +217,7 @@ export default function SessionNavbar({
                 <Bell className="w-6 h-6 stroke-[2.2]" />
               </span>
             </button>
-            <span className="text-[10.5px] font-extrabold mt-0.5 tracking-tight text-[#007BFF]">
+            <span className="text-[10.5px] font-extrabold mt-0.5 tracking-tight text-black">
               Notify
             </span>
           </div>

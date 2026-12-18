@@ -645,7 +645,7 @@ export default function SessionControlRoom() {
                   SESSION {session.session_name} •{" "}
                   {session.total_expected_classes} LECTURES
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[10px] font-sans text-blue-700">
+                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[10px] font-sans text-black">
                   Course {session.courseID}
                 </span>
               </div>
@@ -682,7 +682,7 @@ export default function SessionControlRoom() {
                 className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl border text-xs font-semibold transition shrink-0 ${
                   copiedCoursePassLink
                     ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                    : "border-blue-200 bg-blue-50/70 hover:bg-blue-100/80 text-blue-700"
+                    : "border-blue-200 bg-blue-50/70 hover:bg-blue-100/80 text-black"
                 }`}
               >
                 {copiedCoursePassLink ? (
@@ -701,7 +701,7 @@ export default function SessionControlRoom() {
               <Link
                 href={`/lecturer/${sessionId}/timetable`}
                 title="Configure weekly lecture timetable & push notifications to enrolled CoursePass students"
-                className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl border text-xs font-semibold transition shrink-0 border-blue-200 bg-blue-50/80 hover:bg-blue-100/80 text-blue-700"
+                className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl border text-xs font-semibold transition shrink-0 border-blue-200 bg-blue-50/80 hover:bg-blue-100/80 text-black"
               >
                 <Bell className="w-3.5 h-3.5" />
                 <span>Timetable &amp; Push Alerts</span>
@@ -817,7 +817,7 @@ export default function SessionControlRoom() {
               <span className="text-2xl sm:text-3xl font-bold font-sans text-slate-900">
                 {stats.total_sessions ?? 0}
               </span>
-              <span className="text-[10px] sm:text-[11px] font-sans text-blue-600 bg-blue-50 px-1.5 sm:px-2 py-0.5 rounded">
+              <span className="text-[10px] sm:text-[11px] font-sans text-black bg-blue-50 px-1.5 sm:px-2 py-0.5 rounded">
                 OF {stats.total_classes ?? stats.total_sessions ?? 0} CLASSES
               </span>
             </div>
@@ -961,7 +961,7 @@ export default function SessionControlRoom() {
                                   </span>
                                 )}
                                 {s.off_roster && (
-                                  <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold">
+                                  <span className="px-1.5 py-0.5 rounded bg-blue-50 text-black border border-blue-200 text-[10px] font-semibold">
                                     NOT ENROLLED
                                   </span>
                                 )}
@@ -1022,7 +1022,7 @@ export default function SessionControlRoom() {
                                   {s.days_attended}
                                 </strong>
                                 {s.excused > 0 && (
-                                  <span className="text-blue-600 ml-1">
+                                  <span className="text-black ml-1">
                                     (+{s.excused} exc)
                                   </span>
                                 )}
@@ -1034,7 +1034,7 @@ export default function SessionControlRoom() {
                                 </strong>
                               </span>
                             </div>
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-black">
                               <Eye className="w-3.5 h-3.5" />
                               View Record
                             </span>
@@ -1068,7 +1068,7 @@ export default function SessionControlRoom() {
                               <td className="py-3.5 px-6 font-sans text-slate-400">
                                 {String(i + 1).padStart(2, "0")}
                               </td>
-                              <td className="py-3.5 px-6 font-semibold text-slate-900 group-hover:text-blue-600">
+                              <td className="py-3.5 px-6 font-semibold text-slate-900 group-hover:text-black">
                                 {s.name}
                               </td>
                               <td className="py-3.5 px-6 font-sans text-slate-600">
@@ -1079,7 +1079,7 @@ export default function SessionControlRoom() {
                                   </span>
                                 )}
                                 {s.off_roster && (
-                                  <span className="inline-block mt-0.5 ml-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold">
+                                  <span className="inline-block mt-0.5 ml-1 px-1.5 py-0.5 rounded bg-blue-50 text-black border border-blue-200 text-[10px] font-semibold">
                                     NOT ENROLLED
                                   </span>
                                 )}
@@ -1089,7 +1089,7 @@ export default function SessionControlRoom() {
                                   {s.days_attended}
                                 </span>
                                 {s.excused > 0 && (
-                                  <span className="ml-1.5 text-[11px] text-blue-600">
+                                  <span className="ml-1.5 text-[11px] text-black">
                                     (+{s.excused} exc)
                                   </span>
                                 )}
@@ -1263,7 +1263,7 @@ function Modal({ badge, title, onClose, children }) {
           <X className="h-4 w-4" />
         </button>
         {badge && (
-          <div className="text-[11px] font-sans text-blue-600 font-semibold uppercase mb-1 pr-10">
+          <div className="text-[11px] font-sans text-black font-semibold uppercase mb-1 pr-10">
             {badge}
           </div>
         )}
@@ -1381,12 +1381,12 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
     uploading: {
       icon: CloudUpload,
       label: "UPLOADING TO CLOUD",
-      color: "text-blue-100",
+      color: "text-white",
     },
     processing: {
       icon: Cpu,
       label: "MATCHING ATTENDANCE",
-      color: "text-blue-100",
+      color: "text-white",
     },
     done: {
       icon: CheckCircle2,
@@ -1528,7 +1528,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
               {job.stage === "done" && job.results && (
                 <div className="grid grid-cols-3 gap-2 text-center pt-1">
                   <div className="p-2 rounded-lg bg-white/15 border border-white/25">
-                    <span className="block text-[9px] font-sans text-blue-100">
+                    <span className="block text-[9px] font-sans text-white">
                       DETECTED
                     </span>
                     <span className="font-sans text-xs font-bold text-white">
@@ -1538,7 +1538,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                     </span>
                   </div>
                   <div className="p-2 rounded-lg bg-white/15 border border-white/25">
-                    <span className="block text-[9px] font-sans text-blue-100">
+                    <span className="block text-[9px] font-sans text-white">
                       MATCHED
                     </span>
                     <span className="font-sans text-xs font-bold text-white">
@@ -1546,10 +1546,10 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                     </span>
                   </div>
                   <div className="p-2 rounded-lg bg-white/15 border border-white/25">
-                    <span className="block text-[9px] font-sans text-blue-100">
+                    <span className="block text-[9px] font-sans text-white">
                       NEW LOGS
                     </span>
-                    <span className="font-sans text-xs font-bold text-blue-100">
+                    <span className="font-sans text-xs font-bold text-white">
                       {job.results.new_records ??
                         job.results.unique_faces_recognized ??
                         0}
@@ -1576,7 +1576,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                       type="button"
                       onClick={() => onRetry(job.id)}
                       aria-describedby={`retry-help-${job.id}`}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold transition shadow-md shadow-blue-950/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-white hover:bg-blue-50 text-black text-xs font-bold transition shadow-md shadow-blue-950/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       Retry scan (same capture)
@@ -1584,7 +1584,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                   )}
                   <p
                     id={`retry-help-${job.id}`}
-                    className="text-[11px] font-sans text-blue-50 text-center leading-snug"
+                    className="text-[11px] font-sans text-white text-center leading-snug"
                   >
                     Re-sends the photo/video you already took — no need to
                     record again.
@@ -1602,7 +1602,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                       <span className="font-medium text-white truncate">
                         {s.name}
                       </span>
-                      <span className="font-sans text-[10px] text-blue-100">
+                      <span className="font-sans text-[10px] text-white">
                         {s.matric} ✓
                       </span>
                     </div>
@@ -1614,7 +1614,7 @@ function AttendanceProgressBanner({ jobs, onRemove, onRetry }) {
                 <button
                   type="button"
                   onClick={() => downloadSessionCSV(job.results.session_id)}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold transition shadow-md shadow-blue-950/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-white hover:bg-blue-50 text-black text-xs font-bold transition shadow-md shadow-blue-950/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
                   Download this lecture's CSV

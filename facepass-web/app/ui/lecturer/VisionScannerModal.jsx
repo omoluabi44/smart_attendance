@@ -842,7 +842,7 @@ export default function VisionScannerModal({
                       <button
                         type="button"
                         onClick={handleCancelModal}
-                        className="px-3.5 py-2 rounded-xl border border-slate-700 bg-blue-900 hover:bg-blue-800 text-blue-50 hover:text-white text-xs font-semibold transition"
+                        className="px-3.5 py-2 rounded-xl border border-slate-700 bg-blue-900 hover:bg-blue-800 text-white hover:text-white text-xs font-semibold transition"
                       >
                         Cancel
                       </button>

@@ -20,7 +20,7 @@ const FeatureFlashcards = () => {
                 <div className="absolute inset-0 bg-white rounded-2xl shadow-xl border border-slate-200 transform rotate-[-5deg] scale-95 z-10"></div>
                 {/* Front Card (Active) */}
                 <div className="absolute inset-0 bg-white rounded-2xl shadow-2xl border border-blue-100 transform rotate-0 z-20 flex flex-col p-6 items-center justify-center text-center transition-transform hover:scale-105 cursor-pointer">
-                   <div className="text-xs font-bold text-blue-500 uppercase tracking-widest mb-4">CHM 102</div>
+                   <div className="text-xs font-bold text-black uppercase tracking-widest mb-4">CHM 102</div>
                    <h3 className="text-xl font-bold text-slate-900">What is the functional group of Alkanols?</h3>
                    <div className="mt-8 text-sm text-slate-400 font-medium">Tap to flip</div>
                 </div>
@@ -31,7 +31,7 @@ const FeatureFlashcards = () => {
           <div className="w-full md:w-1/2">
              <h2 className="text-4xl font-bold text-slate-900 mb-6 tracking-tight">
                Hack your memory with <br/>
-               <span className="text-blue-600 underline decoration-wavy decoration-blue-300">Spaced Repetition.</span>
+               <span className="text-black underline decoration-wavy decoration-blue-300">Spaced Repetition.</span>
              </h2>
              <p className="text-lg text-slate-600 mb-8">
                Cramming doesn't work. We schedule flashcards based on how well you know them, so you study less but remember more.

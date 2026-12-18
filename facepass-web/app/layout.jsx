@@ -43,7 +43,7 @@ export default function RootLayout({ children }) {
       className={`scroll-smooth ${inter.variable} ${montserrat.variable}`}
     >
       <body
-        className={`${inter.className} font-sans antialiased bg-[#FAFAFA] text-slate-900 selection:bg-blue-500/20 selection:text-blue-900 overflow-x-hidden`}
+        className={`${inter.className} font-sans antialiased bg-[#FAFAFA] text-slate-900 selection:bg-blue-500/20 selection:text-black overflow-x-hidden`}
       >
         <StoreProvider>
           {children}

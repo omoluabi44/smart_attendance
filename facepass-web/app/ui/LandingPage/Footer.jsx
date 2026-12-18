@@ -19,7 +19,7 @@ const Footer = () => {
                 height={32}
               />
               <span className={`${montserrat.className} text-xl font-bold text-slate-900 tracking-tight`}>
-                <h1 className='text-blue-500'> CoursePass</h1>
+                <h1 className='text-black'> CoursePass</h1>
               </span>
             </div>
             <p className="text-slate-500 text-sm leading-relaxed">
@@ -31,9 +31,9 @@ const Footer = () => {
           <div>
             <h4 className="font-bold text-slate-900 mb-4">Product</h4>
             <ul className="space-y-2 text-sm text-slate-500">
-              <li><Link href="/omoluabi" className="hover:text-blue-500 transition-colors">OmoluabiGPT</Link></li>
-              <li><Link href="/past-questions" className="hover:text-blue-500 transition-colors">Past Questions</Link></li>
-              <li><Link href="/notes" className="hover:text-blue-500 transition-colors">Lecture Notes</Link></li>
+              <li><Link href="/omoluabi" className="hover:text-black transition-colors">OmoluabiGPT</Link></li>
+              <li><Link href="/past-questions" className="hover:text-black transition-colors">Past Questions</Link></li>
+              <li><Link href="/notes" className="hover:text-black transition-colors">Lecture Notes</Link></li>
             </ul>
           </div>
 
@@ -42,17 +42,17 @@ const Footer = () => {
             <h4 className="font-bold text-slate-900 mb-4">Support</h4>
             <ul className="space-y-2 text-sm text-slate-500">
               <li>
-                <Link href="/contact" className="hover:text-blue-500 transition-colors">
+                <Link href="/contact" className="hover:text-black transition-colors">
                   Contact Us
                 </Link>
               </li>
               <li>
-                <Link href="/help" className="hover:text-blue-500 transition-colors">
+                <Link href="/help" className="hover:text-black transition-colors">
                   Help Center
                 </Link>
               </li>
               <li>
-                <a href="https://twitter.com/coursepass_app" target="_blank" rel="noopener noreferrer" className="hover:text-blue-500 transition-colors">
+                <a href="https://twitter.com/coursepass_app" target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors">
                   Twitter (X)
                 </a>
               </li>
@@ -64,17 +64,17 @@ const Footer = () => {
             <h4 className="font-bold text-slate-900 mb-4">Legal</h4>
             <ul className="space-y-2 text-sm text-slate-500">
               <li>
-                <Link href="/privacy" className="hover:text-blue-500 transition-colors">
+                <Link href="/privacy" className="hover:text-black transition-colors">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-blue-500 transition-colors">
+                <Link href="/terms" className="hover:text-black transition-colors">
                   Terms of Service
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-blue-500 transition-colors">
+                <Link href="/about" className="hover:text-black transition-colors">
                   About Us
                 </Link>
               </li>

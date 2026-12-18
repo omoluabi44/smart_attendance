@@ -29,28 +29,28 @@ const Navbar = () => {
                             />
                         </div>
                         <span  className={`${montserrat.className}  text-xl font-bold text-slate-900 tracking-tight`}>
-                           <h1 className='text-blue-500'> CoursePass</h1>
+                           <h1 className='text-black'> CoursePass</h1>
                         </span>
                     </Link>
 
                     {/* Desktop Navigation */}
                     <div className="hidden md:flex items-center gap-8">
-                        {/* <Link href="#" className="text-sm font-medium text-slate-600 hover:text-blue-500 transition-colors">
+                        {/* <Link href="#" className="text-sm font-medium text-slate-600 hover:text-black transition-colors">
                             Features
                         </Link> */}
                         <Link
                             href={id ? "/lecturer" : "/login"}
                             prefetch={false}
-                            className="text-sm font-medium text-slate-600 hover:text-blue-500 transition-colors flex items-center gap-2">
+                            className="text-sm font-medium text-slate-600 hover:text-black transition-colors flex items-center gap-2">
                             OmoluabiGPT
-                            <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-wide">
+                            <span className="px-2 py-0.5 rounded-full bg-blue-100 text-black text-[10px] font-bold uppercase tracking-wide">
                                 New
                             </span>
                         </Link>
-                        {/* <Link href="#" className="text-sm font-medium text-slate-600 hover:text-blue-500 transition-colors">
+                        {/* <Link href="#" className="text-sm font-medium text-slate-600 hover:text-black transition-colors">
                             Pricing
                         </Link> */}
-                         <Link href="/about" className="text-sm font-medium text-slate-600 hover:text-blue-500 transition-colors">
+                         <Link href="/about" className="text-sm font-medium text-slate-600 hover:text-black transition-colors">
                             About Us
                         </Link>
                     </div>
@@ -67,7 +67,7 @@ const Navbar = () => {
                     {/* Mobile Menu Button (Hamburger) */}
                     <button
                         onClick={() => setIsOpen(!isOpen)}
-                        className="md:hidden p-2 text-slate-600 hover:text-blue-500"
+                        className="md:hidden p-2 text-slate-600 hover:text-black"
                     >
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             {isOpen ? (

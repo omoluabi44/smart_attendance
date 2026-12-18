@@ -27,7 +27,7 @@ const FeaturePQ = () => {
                  <span className="text-[10px] text-green-600 font-bold">Correct!</span>
                </div>
                <div className="h-2 w-full bg-slate-200 rounded mb-2"></div>
-               <div className="h-12 bg-blue-50 rounded border border-blue-100 p-2 text-[10px] text-blue-800 leading-tight">
+               <div className="h-12 bg-blue-50 rounded border border-blue-100 p-2 text-[10px] text-black leading-tight">
                  Correct because Option A violates Newton's...
                </div>
             </div>
@@ -52,7 +52,7 @@ const FeaturePQ = () => {
               <Clock className="text-red-500" size={28} />
             </div>
             <h3 className="text-2xl font-bold text-white mb-2">Exam Simulator</h3>
-            <p className="text-blue-50 mb-6 text-sm">Real conditions. Strict timer. No feedback until you submit. Are you actually ready?</p>
+            <p className="text-white mb-6 text-sm">Real conditions. Strict timer. No feedback until you submit. Are you actually ready?</p>
             {/* Timer UI */}
             <div className="flex items-center justify-center bg-slate-800 rounded-xl py-3 border border-red-500/30">
                <span className="font-sans text-red-400 font-bold text-lg animate-pulse">00:45:21</span>

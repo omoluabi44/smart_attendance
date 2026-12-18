@@ -32,7 +32,7 @@ export default function CourspassLogo({ href = '/', className = '' }: CourspassL
           priority
         />
       </div>
-      <p className={`${montserrat.className} text-lg sm:text-xl md:text-2xl text-blue-500 font-bold group-hover:opacity-90 transition-opacity tracking-tight`}>
+      <p className={`${montserrat.className} text-lg sm:text-xl md:text-2xl text-black font-bold group-hover:opacity-90 transition-opacity tracking-tight`}>
         CoursePass
       </p>
     </div>

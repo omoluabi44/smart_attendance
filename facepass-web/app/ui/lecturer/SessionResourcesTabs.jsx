@@ -36,10 +36,11 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
   const [title, setTitle] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(30);
   const [scheduledAt, setScheduledAt] = useState("");
+  const [startChoice, setStartChoice] = useState("now");
   const [isGraded, setIsGraded] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // Lecturer-only CSV upload of quiz questions (saved to Past Questions too).
+  // Lecturer-only CSV upload of quiz questions.
   const [csvFile, setCsvFile] = useState(null);
   const [csvText, setCsvText] = useState("");
   const [csvPreview, setCsvPreview] = useState(null);
@@ -87,9 +88,27 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
     setTitle("");
     setDurationMinutes(30);
     setScheduledAt("");
+    setStartChoice("now");
     setCsvFile(null);
     setCsvText("");
     setCsvPreview(null);
+  };
+
+  const computeScheduledAt = () => {
+    const now = new Date();
+    if (startChoice === "now") return now.toISOString();
+    if (startChoice === "1h") {
+      return new Date(now.getTime() + 60 * 60 * 1000).toISOString();
+    }
+    if (startChoice === "tomorrow") {
+      const d = new Date(now);
+      d.setDate(d.getDate() + 1);
+      d.setHours(9, 0, 0, 0);
+      return d.toISOString();
+    }
+    if (!scheduledAt) return null;
+    const d = new Date(scheduledAt);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
   };
 
   const handleCsvSelected = async (file) => {
@@ -131,24 +150,31 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
 
   const handleCreateQuiz = async (e) => {
     e.preventDefault();
+    const duration = Number(durationMinutes);
+    if (!Number.isFinite(duration) || duration <= 0) {
+      toast.error("Enter a valid duration in minutes");
+      return;
+    }
+    const scheduledIso = computeScheduledAt();
+    if (!scheduledIso) {
+      toast.error("Choose a valid start date and time");
+      return;
+    }
     try {
       setSubmitting(true);
       const res = await axios.post(
         `${API_URL}lecturer/sessions/${sessionId}/quizzes`,
         {
           title: title.trim(),
-          duration_minutes: Number(durationMinutes) || 30,
+          duration_minutes: Math.round(duration),
           is_graded: isGraded,
-          scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
+          scheduled_at: scheduledIso,
           csv_text: csvText || undefined,
         },
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
-      const practiceCount = res?.data?.practice_question_count || 0;
       toast.success(
-        practiceCount > 0
-          ? `Quiz created with ${res.data.question_count} questions - now practiceable in Past Questions.`
-          : "Quiz scheduled and synced with CoursePass."
+        `Quiz created with ${res.data.question_count ?? 0} questions.`
       );
       setShowCreateModal(false);
       resetQuizForm();
@@ -557,7 +583,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
             </div>
           ) : (
             <div>
-              <span className="text-[10px] font-sans text-blue-600 font-semibold uppercase tracking-wider">
+              <span className="text-[10px] font-sans text-black font-semibold uppercase tracking-wider">
                 QUIZ ANALYTICS // STUDENT SCORES
               </span>
               <h4 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5 mb-4 pr-8">
@@ -619,7 +645,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                 </p>
               ) : (
                 <div className="rounded-xl bg-white border border-blue-200 overflow-hidden">
-                  <div className="hidden sm:grid grid-cols-12 gap-2 px-3 py-2 text-[10px] font-sans uppercase tracking-wider text-blue-600 bg-blue-50/40 border-b border-blue-100">
+                  <div className="hidden sm:grid grid-cols-12 gap-2 px-3 py-2 text-[10px] font-sans uppercase tracking-wider text-black bg-blue-50/40 border-b border-blue-100">
                     <span className="col-span-5">Student</span>
                     <span className="col-span-3">Matric</span>
                     <span className="col-span-2 text-right">Score</span>
@@ -649,7 +675,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                               )}`
                             : "—"}
                         </span>
-                        <span className="col-span-1 sm:col-span-2 text-right font-sans font-semibold text-blue-600">
+                        <span className="col-span-1 sm:col-span-2 text-right font-sans font-semibold text-black">
                           {student.attempted
                             ? `${Number(student.percentage || 0).toFixed(1)}%`
                             : "—"}
@@ -680,7 +706,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="text-[11px] font-sans text-blue-600 font-semibold uppercase mb-1 pr-8">
+            <div className="text-[11px] font-sans text-black font-semibold uppercase mb-1 pr-8">
               ASSESSMENT // MANAGE QUIZ
             </div>
             <h3 className="text-lg font-bold text-slate-900 mb-4 pr-8">
@@ -1020,7 +1046,7 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="text-[11px] font-sans text-blue-600 font-semibold uppercase mb-1 pr-8">
+            <div className="text-[11px] font-sans text-black font-semibold uppercase mb-1 pr-8">
               ASSESSMENT // SCHEDULE QUIZ
             </div>
             <h3 className="text-lg font-bold text-slate-900 mb-5 pr-8">
@@ -1096,10 +1122,6 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                     </>
                   )}
                 </label>
-                <p className="mt-1.5 text-[11px] font-sans text-slate-400">
-                  Stored in the quiz&apos;s own table and served in Past Questions
-                  as &ldquo;Class Quiz - {title.trim() || "your quiz title"}&rdquo;.
-                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1107,13 +1129,30 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                     Duration (Minutes)
                   </label>
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {[15, 30, 45, 60].map((mins) => (
+                      <button
+                        key={mins}
+                        type="button"
+                        onClick={() => setDurationMinutes(mins)}
+                        className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition ${
+                          Number(durationMinutes) === mins
+                            ? "bg-blue-500 border-blue-500 text-white"
+                            : "bg-blue-50/30 border-blue-200 text-black"
+                        }`}
+                      >
+                        {mins} min
+                      </button>
+                    ))}
+                  </div>
                   <input
                     type="number"
-                    min={5}
-                    max={180}
+                    min={1}
+                    max={600}
                     required
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(e.target.value)}
+                    placeholder="Or enter custom minutes"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm font-sans outline-none focus:border-blue-500"
                   />
                 </div>
@@ -1134,14 +1173,41 @@ export function QuizzesAndGradesPanel({ sessionId, accessToken }) {
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                  Scheduled Date & Time (Optional)
+                  Starts
                 </label>
-                <input
-                  type="datetime-local"
-                  value={scheduledAt}
-                  onChange={(e) => setScheduledAt(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm font-sans outline-none focus:border-blue-500"
-                />
+                <div className="flex flex-wrap gap-2 mb-2">
+                  {[
+                    { key: "now", label: "Now" },
+                    { key: "1h", label: "In 1 hour" },
+                    { key: "tomorrow", label: "Tomorrow 9 AM" },
+                    { key: "custom", label: "Custom" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => {
+                        setStartChoice(opt.key);
+                        if (opt.key !== "custom") setScheduledAt("");
+                      }}
+                      className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition ${
+                        startChoice === opt.key
+                          ? "bg-blue-500 border-blue-500 text-white"
+                          : "bg-blue-50/30 border-blue-200 text-black"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {startChoice === "custom" && (
+                  <input
+                    type="datetime-local"
+                    required
+                    value={scheduledAt}
+                    onChange={(e) => setScheduledAt(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm font-sans outline-none focus:border-blue-500"
+                  />
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -1329,7 +1395,7 @@ export function TimetableAndNotificationsPanel({
       <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-5 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <span className="text-[11px] font-sans text-blue-600 font-semibold uppercase tracking-wider">
+            <span className="text-[11px] font-sans text-black font-semibold uppercase tracking-wider">
               WEEKLY LECTURE TIMETABLE // AUTO-REMINDERS
             </span>
             <h3 className="text-base font-bold text-slate-900 mt-0.5">
@@ -1372,16 +1438,16 @@ export function TimetableAndNotificationsPanel({
               <Bell className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-[11px] font-sans uppercase tracking-wider text-blue-50 font-bold">
+              <div className="text-[11px] font-sans uppercase tracking-wider text-white font-bold">
                 AUTOMATIC LECTURE REMINDERS ACTIVE
               </div>
-              <p className="text-xs text-blue-50 mt-0.5">
+              <p className="text-xs text-white mt-0.5">
                 Push notifications are automatically sent to you and enrolled mobile users before each scheduled class:
               </p>
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="px-2.5 py-1 rounded-md bg-white/20 border border-white/30 text-[11px] font-sans font-bold text-blue-50">
+            <span className="px-2.5 py-1 rounded-md bg-white/20 border border-white/30 text-[11px] font-sans font-bold text-white">
               2 HRS
             </span>
             <span className="px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-[11px] font-sans font-bold text-emerald-300">
@@ -1489,7 +1555,7 @@ export function TimetableAndNotificationsPanel({
             <button
               type="button"
               onClick={handleAddSlot}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-blue-400 bg-blue-50/50 hover:bg-blue-50 text-blue-700 text-xs font-semibold transition"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-blue-400 bg-blue-50/50 hover:bg-blue-50 text-black text-xs font-semibold transition"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Another Weekly Lecture Slot

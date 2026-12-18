@@ -26,10 +26,10 @@ const MATERIAL_TYPES = [
 ];
 
 const TYPE_META = {
-  PDF: { label: "PDF", icon: FileText, tone: "bg-blue-50 text-blue-700 border-blue-200" },
-  DOCX: { label: "DOCX", icon: FileText, tone: "bg-blue-50 text-blue-700 border-blue-200" },
-  LINK: { label: "LINK", icon: LinkIcon, tone: "bg-blue-50 text-blue-700 border-blue-200" },
-  TEXT: { label: "TEXT", icon: BookOpen, tone: "bg-blue-50 text-blue-700 border-blue-200" },
+  PDF: { label: "PDF", icon: FileText, tone: "bg-blue-50 text-black border-blue-200" },
+  DOCX: { label: "DOCX", icon: FileText, tone: "bg-blue-50 text-black border-blue-200" },
+  LINK: { label: "LINK", icon: LinkIcon, tone: "bg-blue-50 text-black border-blue-200" },
+  TEXT: { label: "TEXT", icon: BookOpen, tone: "bg-blue-50 text-black border-blue-200" },
 };
 
 function typeMeta(type) {
@@ -282,13 +282,13 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-blue-100">
         <div>
-          <span className="text-[11px] font-sans text-blue-600 font-semibold uppercase tracking-wider">
+          <span className="text-[11px] font-sans text-black font-semibold uppercase tracking-wider">
             COURSEPASS RESOURCE SYNC
           </span>
-          <h3 className="text-base font-bold text-blue-950">
+          <h3 className="text-base font-bold text-black">
             Lecture Notes &amp; Course Materials ({materials.length})
           </h3>
-          <p className="text-xs text-blue-700/70">
+          <p className="text-xs text-black">
             Upload PDF or Word (.docx) documents, reading links, and notes for enrolled students.
           </p>
         </div>
@@ -302,16 +302,16 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-2xl border border-blue-100 p-12 text-center text-xs font-sans text-blue-400 animate-pulse">
+        <div className="bg-white rounded-2xl border border-blue-100 p-12 text-center text-xs font-sans text-black animate-pulse">
           LOADING COURSE MATERIALS...
         </div>
       ) : materials.length === 0 ? (
         <div className="bg-white rounded-2xl border border-blue-100 p-12 text-center">
           <BookOpen className="w-10 h-10 text-blue-200 mx-auto mb-3" />
-          <h4 className="text-sm font-bold text-blue-900 mb-1">
+          <h4 className="text-sm font-bold text-black mb-1">
             No Course Materials Published Yet
           </h4>
-          <p className="text-xs text-blue-700/70 mb-4 max-w-md mx-auto">
+          <p className="text-xs text-black mb-4 max-w-md mx-auto">
             Upload lecture slides as PDF or Word documents, or share reading links and announcements so enrolled students can access them in CoursePass.
           </p>
           <button
@@ -337,7 +337,7 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-sans text-[10px] uppercase font-bold ${meta.tone}`}>
-                      <Icon className="w-3 h-3" />
+                      <Icon className="w-3 h-3 text-[#007BFF]" />
                       {meta.label}
                     </span>
                     <div className="flex items-center gap-1">
@@ -359,23 +359,23 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                       </button>
                     </div>
                   </div>
-                  <h4 className="text-sm font-bold text-blue-950 mb-1">
+                  <h4 className="text-sm font-bold text-black mb-1">
                     {mat.title}
                   </h4>
                   {mat.description && (
-                    <p className="text-xs text-blue-800/70 mb-2 whitespace-pre-line line-clamp-3">
+                    <p className="text-xs text-black mb-2 whitespace-pre-line line-clamp-3">
                       {mat.description}
                     </p>
                   )}
                   {mat.file_name && (
-                    <p className="text-[11px] font-mono text-blue-500 truncate mb-2">
+                    <p className="text-[11px] font-mono text-black truncate mb-2">
                       {mat.file_name}
                     </p>
                   )}
                 </div>
 
                 <div className="pt-3 border-t border-blue-50 flex items-center justify-between text-xs gap-3">
-                  <span className="font-sans text-[11px] text-blue-400">
+                  <span className="font-sans text-[11px] text-black">
                     {mat.created_at
                       ? new Date(mat.created_at).toLocaleDateString()
                       : "Synced"}
@@ -385,13 +385,13 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                       href={href}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700"
+                      className="inline-flex items-center gap-1 font-semibold text-black hover:text-black"
                     >
                       {linkLabel}
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   ) : (
-                    <span className="text-blue-400 text-[11px] font-sans">
+                    <span className="text-black text-[11px] font-sans">
                       {mat.material_type === "TEXT" ? "ANNOUNCEMENT" : "CATALOG ITEM"}
                     </span>
                   )}
@@ -419,16 +419,16 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="text-[11px] font-sans text-blue-600 font-semibold uppercase mb-1 pr-8">
+            <div className="text-[11px] font-sans text-black font-semibold uppercase mb-1 pr-8">
               COURSE MATERIALS // {editing ? "EDIT" : "UPLOAD"}
             </div>
-            <h3 className="text-lg font-bold text-blue-950 mb-5 pr-8">
+            <h3 className="text-lg font-bold text-black mb-5 pr-8">
               {editing ? "Edit Course Material" : "Publish Course Material"}
             </h3>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-blue-900 mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1">
                   Material Title
                 </label>
                 <input
@@ -437,18 +437,18 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Week 4 Lecture Slides"
-                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm text-blue-950 outline-none focus:border-blue-500"
+                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm text-black outline-none focus:border-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-blue-900 mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1">
                   Material Type
                 </label>
                 <select
                   value={materialType}
                   onChange={(e) => handleTypeChange(e.target.value)}
-                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm text-blue-950 outline-none focus:border-blue-500"
+                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm text-black outline-none focus:border-blue-500"
                 >
                   {MATERIAL_TYPES.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -456,12 +456,12 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-blue-500 mt-1">{activeType.hint}</p>
+                <p className="text-[11px] text-black mt-1">{activeType.hint}</p>
               </div>
 
               {isFileType && (
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-blue-900 mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1">
                     {materialType === "DOCX" ? "Word File (.docx)" : "PDF File (.pdf)"}
                     {editing ? " — optional replacement" : ""}
                   </label>
@@ -481,10 +481,10 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                       <Upload className="w-4 h-4" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-xs font-semibold text-blue-900 truncate">
+                      <span className="block text-xs font-semibold text-black truncate">
                         {file ? file.name : editing?.file_name ? `${editing.file_name} (keep current file)` : `Choose a ${materialType} file`}
                       </span>
-                      <span className="block text-[11px] text-blue-500">
+                      <span className="block text-[11px] text-black">
                         {file
                           ? `${(file.size / (1024 * 1024)).toFixed(2)} MB — click to change`
                           : "Maximum 25 MB"}
@@ -499,7 +499,7 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                           style={{ width: `${uploadProgress}%` }}
                         />
                       </div>
-                      <p className="text-[11px] text-blue-600 mt-1">
+                      <p className="text-[11px] text-black mt-1">
                         Uploading {uploadProgress}%...
                       </p>
                     </div>
@@ -509,7 +509,7 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
 
               {materialType === "LINK" && (
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-blue-900 mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1">
                     External Link URL
                   </label>
                   <input
@@ -518,13 +518,13 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                     value={externalLink}
                     onChange={(e) => setExternalLink(e.target.value)}
                     placeholder="https://..."
-                    className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm font-sans text-blue-950 outline-none focus:border-blue-500"
+                    className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm font-sans text-black outline-none focus:border-blue-500"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-blue-900 mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1">
                   {materialType === "TEXT" ? "Announcement / Note Text" : "Description / Instructions"}
                 </label>
                 <textarea
@@ -537,12 +537,12 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                       ? "Class moved to Room 204 this week..."
                       : "Required reading prior to next week's assessment..."
                   }
-                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm text-blue-950 outline-none focus:border-blue-500 resize-none"
+                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 focus:bg-white px-3.5 py-2.5 text-base sm:text-sm text-black outline-none focus:border-blue-500 resize-none"
                 />
               </div>
 
               {formError && (
-                <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-semibold text-blue-700">
+                <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-semibold text-black">
                   {formError}
                 </div>
               )}
@@ -552,7 +552,7 @@ export function CourseMaterialsPanel({ sessionId, accessToken }) {
                   type="button"
                   onClick={closeModal}
                   disabled={submitting || uploading}
-                  className="px-4 py-2 min-h-[42px] rounded-xl border border-blue-200 text-xs font-semibold text-blue-700 disabled:opacity-50"
+                  className="px-4 py-2 min-h-[42px] rounded-xl border border-blue-200 text-xs font-semibold text-black disabled:opacity-50"
                 >
                   Cancel
                 </button>

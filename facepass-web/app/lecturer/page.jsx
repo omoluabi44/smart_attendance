@@ -269,7 +269,7 @@ export default function LecturerDashboard() {
               <span className="text-2xl sm:text-3xl font-bold font-sans tracking-tight text-slate-900">
                 {courses.length}
               </span>
-              <span className="text-[10px] sm:text-[11px] font-sans text-blue-600 bg-blue-50 border border-blue-200/60 px-1.5 sm:px-2 py-0.5 rounded">
+              <span className="text-[10px] sm:text-[11px] font-sans text-black bg-blue-50 border border-blue-200/60 px-1.5 sm:px-2 py-0.5 rounded">
                 API SYNCED
               </span>
             </div>
@@ -318,7 +318,7 @@ export default function LecturerDashboard() {
               className={`px-3 py-1.5 rounded-lg text-xs font-sans font-semibold transition shrink-0 ${
                 selectedCourseFilter === "ALL"
                   ? "bg-blue-500 text-white shadow-xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-600"
+                  : "bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-black"
               }`}
             >
               ALL SESSIONS ({sessions.length})
@@ -330,7 +330,7 @@ export default function LecturerDashboard() {
                 className={`px-3 py-1.5 rounded-lg text-xs font-sans font-semibold transition shrink-0 ${
                   selectedCourseFilter === code
                     ? "bg-blue-500 text-white shadow-xs"
-                    : "bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-600"
+                    : "bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-black"
                 }`}
               >
                 {code}
@@ -422,7 +422,7 @@ export default function LecturerDashboard() {
                     </div>
 
                     {/* Course Name */}
-                    <h3 className="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1 mb-1">
+                    <h3 className="text-lg font-bold text-slate-900 group-hover:text-black transition-colors line-clamp-1 mb-1">
                       {session.course_name}
                     </h3>
 
@@ -438,7 +438,7 @@ export default function LecturerDashboard() {
                         {session.timetable.map((slot, sIdx) => (
                           <span
                             key={slot.id || sIdx}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/70 text-[10px] font-semibold"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-black border border-blue-200/70 text-[10px] font-semibold"
                           >
                             <Clock className="w-3 h-3 text-blue-500" />
                             {slot.day} {slot.start_time}
@@ -651,7 +651,7 @@ export default function LecturerDashboard() {
                   <button
                     type="button"
                     onClick={addTimetableSlot}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition"
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-blue-200 bg-blue-50 text-black hover:bg-blue-100 transition"
                   >
                     + Slot
                   </button>
@@ -719,10 +719,10 @@ export default function LecturerDashboard() {
             {/* Live 75% Threshold Calculation Box */}
             <div className="p-3.5 rounded-xl bg-blue-500 text-white border border-blue-600 flex items-center justify-between gap-2">
               <div>
-                <span className="text-[10px] font-sans text-blue-100 uppercase block">
+                <span className="text-[10px] font-sans text-white uppercase block">
                   75% ATTENDANCE ELIGIBILITY THRESHOLD
                 </span>
-                <span className="text-xs text-blue-100">
+                <span className="text-xs text-white">
                   Students must attend at least{" "}
                   <strong className="text-white font-sans">
                     {requiredLecturesPreview} of {totalClasses || 0}
@@ -775,7 +775,7 @@ function Modal({ badge, title, subtitle, onClose, children }) {
           <span>Cancel</span>
         </button>
         {badge && (
-          <div className="text-[11px] font-sans font-semibold text-blue-600 uppercase tracking-wider mb-1 pr-20">
+          <div className="text-[11px] font-sans font-semibold text-black uppercase tracking-wider mb-1 pr-20">
             {badge}
           </div>
         )}

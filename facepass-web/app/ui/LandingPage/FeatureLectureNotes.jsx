@@ -17,7 +17,7 @@ const FeatureLectureNotes = () => {
         
         {/* HEADER: Minimal & Bold */}
         <div className="max-w-3xl mb-20">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-blue-100 bg-blue-50 text-blue-600 text-xs font-bold uppercase tracking-wider mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-blue-100 bg-blue-50 text-black text-xs font-bold uppercase tracking-wider mb-6">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
@@ -27,7 +27,7 @@ const FeatureLectureNotes = () => {
           
           <h2 className="text-5xl md:text-7xl font-bold tracking-tighter text-slate-900 mb-6">
             Study smarter.<br/>
-            <span className="text-blue-500">Not harder.</span>
+            <span className="text-black">Not harder.</span>
           </h2>
           <p className="text-xl text-slate-500 max-w-xl font-medium">
             Your entire academic life, streamlined into one beautiful dashboard. No clutter, just focus.
@@ -96,7 +96,7 @@ const FeatureLectureNotes = () => {
                <div className="w-12 h-12 rounded-xl bg-white border border-slate-100 flex items-center justify-center shadow-sm">
                   <Sparkles size={24} className="text-blue-500" />
                </div>
-               <span className="text-[10px] font-bold uppercase tracking-widest text-blue-500 bg-white px-2 py-1 rounded border border-blue-100">AI Powered</span>
+               <span className="text-[10px] font-bold uppercase tracking-widest text-black bg-white px-2 py-1 rounded border border-blue-100">AI Powered</span>
             </div>
             
             <h3 className="text-2xl font-bold mb-2">OmoluabiGPT</h3>
@@ -122,7 +122,7 @@ const FeatureLectureNotes = () => {
         <div className="mt-16 flex justify-start">
           <Link
           href="/lecturer"
-           className="group flex items-center gap-3 text-lg font-bold text-slate-900 hover:text-blue-500 transition-colors">
+           className="group flex items-center gap-3 text-lg font-bold text-slate-900 hover:text-black transition-colors">
             Start learning now 
             <span className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-blue-500 group-hover:text-white transition-all">
               <MoveRight size={16} />
