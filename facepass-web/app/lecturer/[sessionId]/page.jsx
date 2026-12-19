@@ -104,7 +104,7 @@ export default function SessionControlRoom() {
     error: lecturersError,
   } = useGetLecturersQuery(undefined, { skip: !showCoLecturerModal });
   const { data: adminLecturersData, isFetching: loadingAdminLecturers } =
-    useGetAdminUsersQuery("lecturer", {
+    useGetAdminUsersQuery(undefined, {
       skip: !showCoLecturerModal || !isAdminUser,
     });
   const [downloading, setDownloading] = useState(false);
@@ -127,7 +127,10 @@ export default function SessionControlRoom() {
   const lecturerDirectoryRows = useMemo(() => {
     const primary = lecturersData?.data || [];
     if (primary.length > 0) return primary;
-    return adminLecturersData?.data || [];
+    return (adminLecturersData?.data || []).filter((user) => {
+      const role = String(user.role || "").toLowerCase();
+      return role === "lecturer" || role === "admin";
+    });
   }, [lecturersData, adminLecturersData]);
   const loadingLecturerDirectory =
     loadingLecturers ||
