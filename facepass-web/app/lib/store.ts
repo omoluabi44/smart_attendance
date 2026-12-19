@@ -3,6 +3,7 @@
 
 // app/lib/store.js
 import { configureStore, combineReducers } from '@reduxjs/toolkit';
+import type { Middleware } from '@reduxjs/toolkit';
 import {
   persistStore,
   persistReducer,
@@ -33,6 +34,18 @@ const persistConfig = {
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
 
+// Signing in or out must drop every cached API response so the next account
+// can never see the previous user's dashboard data.
+const apiResetMiddleware: Middleware = (storeApi) => (next) => (action) => {
+  const result = next(action);
+  const type = (action as { type?: string })?.type;
+  if (type === 'user/logout' || type === 'user/login') {
+    storeApi.dispatch(authApi.util.resetApiState());
+    storeApi.dispatch(baseApi.util.resetApiState());
+  }
+  return result;
+};
+
 export const makeStore = () => {
   const store = configureStore({
     reducer: persistedReducer,
@@ -40,7 +53,7 @@ export const makeStore = () => {
       getDefaultMiddleware({
         // This is necessary to avoid a serialization error from redux-persist
         serializableCheck: false,
-      }).concat(authApi.middleware, baseApi.middleware),
+      }).concat(authApi.middleware, baseApi.middleware, apiResetMiddleware),
   });
 
   const persistor = persistStore(store);
