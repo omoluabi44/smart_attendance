@@ -8,6 +8,7 @@ import {
   useGetSessionHistoryQuery,
   useAddCoLecturerMutation,
   useGetLecturersQuery,
+  useGetAdminUsersQuery,
   useUpdateSessionMutation,
 } from "@/app/lib/api/facepassApi";
 import {
@@ -93,8 +94,19 @@ export default function SessionControlRoom() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [coLecturerQuery, setCoLecturerQuery] = useState("");
   const [selectedCoLecturer, setSelectedCoLecturer] = useState(null);
-  const { data: lecturersData, isFetching: loadingLecturers } =
-    useGetLecturersQuery(undefined, { skip: !showCoLecturerModal });
+  const isAdminUser =
+    user?.role === "admin" ||
+    user?.user_type === "admin" ||
+    Boolean(user?.can_access_admin);
+  const {
+    data: lecturersData,
+    isFetching: loadingLecturers,
+    error: lecturersError,
+  } = useGetLecturersQuery(undefined, { skip: !showCoLecturerModal });
+  const { data: adminLecturersData, isFetching: loadingAdminLecturers } =
+    useGetAdminUsersQuery("lecturer", {
+      skip: !showCoLecturerModal || !isAdminUser,
+    });
   const [downloading, setDownloading] = useState(false);
   const [copiedCoursePassLink, setCopiedCoursePassLink] = useState(false);
 
@@ -112,8 +124,17 @@ export default function SessionControlRoom() {
     [dashboard]
   );
 
+  const lecturerDirectoryRows = useMemo(() => {
+    const primary = lecturersData?.data || [];
+    if (primary.length > 0) return primary;
+    return adminLecturersData?.data || [];
+  }, [lecturersData, adminLecturersData]);
+  const loadingLecturerDirectory =
+    loadingLecturers ||
+    (isAdminUser && loadingAdminLecturers && lecturerDirectoryRows.length === 0);
+
   const filteredLecturers = useMemo(() => {
-    const rows = lecturersData?.data || [];
+    const rows = lecturerDirectoryRows;
     const q = coLecturerQuery.trim().toLowerCase();
     return rows.filter((lec) => {
       if (assignedLecturerIds.has(lec.id)) return false;
@@ -123,7 +144,7 @@ export default function SessionControlRoom() {
         String(lec.email || "").toLowerCase().includes(q)
       );
     });
-  }, [lecturersData, assignedLecturerIds, coLecturerQuery]);
+  }, [lecturerDirectoryRows, assignedLecturerIds, coLecturerQuery]);
 
   const startAttendanceJob = (file, mode) => {
     // Backstop against a double submit reaching the network twice (the scanner
@@ -1239,13 +1260,15 @@ export default function SessionControlRoom() {
               />
             </div>
             <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50">
-              {loadingLecturers ? (
+              {loadingLecturerDirectory ? (
                 <div className="px-4 py-4 text-xs text-slate-500">
                   Loading lecturers...
                 </div>
               ) : filteredLecturers.length === 0 ? (
                 <div className="px-4 py-4 text-xs text-slate-500">
-                  No lecturers found.
+                  {lecturersError && !isAdminUser
+                    ? "Could not load lecturers. Backend restart/deploy required."
+                    : "No lecturers found."}
                 </div>
               ) : (
                 filteredLecturers.map((lec) => {
