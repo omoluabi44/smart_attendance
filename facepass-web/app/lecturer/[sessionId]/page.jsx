@@ -7,6 +7,7 @@ import {
   useGetSessionDashboardQuery,
   useGetSessionHistoryQuery,
   useAddCoLecturerMutation,
+  useGetLecturersQuery,
   useUpdateSessionMutation,
 } from "@/app/lib/api/facepassApi";
 import {
@@ -90,7 +91,10 @@ export default function SessionControlRoom() {
   const [showScannerModal, setShowScannerModal] = useState(false);
   const [showCoLecturerModal, setShowCoLecturerModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [coLecturerEmail, setCoLecturerEmail] = useState("");
+  const [coLecturerQuery, setCoLecturerQuery] = useState("");
+  const [selectedCoLecturer, setSelectedCoLecturer] = useState(null);
+  const { data: lecturersData, isFetching: loadingLecturers } =
+    useGetLecturersQuery(undefined, { skip: !showCoLecturerModal });
   const [downloading, setDownloading] = useState(false);
   const [copiedCoursePassLink, setCopiedCoursePassLink] = useState(false);
 
@@ -102,6 +106,24 @@ export default function SessionControlRoom() {
   // without making the lecturer walk back into the classroom and re-record.
   const jobFilesRef = useRef({});
   const lastSubmitRef = useRef({ name: null, at: 0 });
+
+  const assignedLecturerIds = useMemo(
+    () => new Set((dashboard?.lecturers || []).map((l) => l.id)),
+    [dashboard]
+  );
+
+  const filteredLecturers = useMemo(() => {
+    const rows = lecturersData?.data || [];
+    const q = coLecturerQuery.trim().toLowerCase();
+    return rows.filter((lec) => {
+      if (assignedLecturerIds.has(lec.id)) return false;
+      if (!q) return true;
+      return (
+        String(lec.name || "").toLowerCase().includes(q) ||
+        String(lec.email || "").toLowerCase().includes(q)
+      );
+    });
+  }, [lecturersData, assignedLecturerIds, coLecturerQuery]);
 
   const startAttendanceJob = (file, mode) => {
     // Backstop against a double submit reaching the network twice (the scanner
@@ -568,16 +590,32 @@ export default function SessionControlRoom() {
     }
   };
 
+  const closeCoLecturerModal = () => {
+    setShowCoLecturerModal(false);
+    setCoLecturerQuery("");
+    setSelectedCoLecturer(null);
+  };
+
+  const openCoLecturerModal = () => {
+    setCoLecturerQuery("");
+    setSelectedCoLecturer(null);
+    setShowCoLecturerModal(true);
+  };
+
   const handleAddCoLecturer = async (e) => {
     e.preventDefault();
+    const email = selectedCoLecturer?.email?.trim() || "";
+    if (!email) {
+      toast.error("Select a lecturer from the list");
+      return;
+    }
     try {
       await addCoLecturer({
         sessionId,
-        email: coLecturerEmail.trim(),
+        email,
       }).unwrap();
       toast.success("Co-lecturer granted session access!");
-      setShowCoLecturerModal(false);
-      setCoLecturerEmail("");
+      closeCoLecturerModal();
       refetchDashboard();
     } catch (err) {
       toast.error(err?.data?.error || "Failed to add co-lecturer");
@@ -707,7 +745,7 @@ export default function SessionControlRoom() {
               </Link>
 
               <button
-                onClick={() => setShowCoLecturerModal(true)}
+                onClick={openCoLecturerModal}
                 className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition shrink-0"
               >
                 <UserPlus className="w-3.5 h-3.5 text-slate-500" />
@@ -1182,33 +1220,74 @@ export default function SessionControlRoom() {
         <Modal
           badge="CO-LECTURER ACCESS"
           title="Assign Co-Lecturer"
-          onClose={() => setShowCoLecturerModal(false)}
+          onClose={closeCoLecturerModal}
         >
           <form onSubmit={handleAddCoLecturer} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wider">
-                Faculty Institutional Email
+                Search Lecturer
               </label>
               <input
-                type="email"
-                value={coLecturerEmail}
-                onChange={(e) => setCoLecturerEmail(e.target.value)}
-                placeholder="colleague@university.edu"
-                required
+                type="text"
+                value={coLecturerQuery}
+                onChange={(e) => {
+                  setCoLecturerQuery(e.target.value);
+                  setSelectedCoLecturer(null);
+                }}
+                placeholder="Search by name or email"
                 className="w-full border border-slate-200 bg-slate-50/50 focus:bg-white rounded-xl px-4 py-2.5 text-base sm:text-sm outline-none focus:border-slate-900"
               />
             </div>
+            <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50">
+              {loadingLecturers ? (
+                <div className="px-4 py-4 text-xs text-slate-500">
+                  Loading lecturers...
+                </div>
+              ) : filteredLecturers.length === 0 ? (
+                <div className="px-4 py-4 text-xs text-slate-500">
+                  No lecturers found.
+                </div>
+              ) : (
+                filteredLecturers.map((lec) => {
+                  const selected = selectedCoLecturer?.id === lec.id;
+                  return (
+                    <button
+                      key={lec.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCoLecturer(lec);
+                        setCoLecturerQuery(lec.name || lec.email || "");
+                      }}
+                      className={`w-full text-left px-4 py-3 border-b border-slate-100 last:border-b-0 transition ${
+                        selected ? "bg-blue-50" : "bg-white hover:bg-slate-50"
+                      }`}
+                    >
+                      <div className="text-sm font-semibold text-slate-900">
+                        {lec.name || "Unnamed lecturer"}
+                      </div>
+                      <div className="text-xs text-slate-500">{lec.email}</div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+            {selectedCoLecturer ? (
+              <p className="text-xs font-semibold text-emerald-700">
+                Selected: {selectedCoLecturer.name} · {selectedCoLecturer.email}
+              </p>
+            ) : null}
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setShowCoLecturerModal(false)}
+                onClick={closeCoLecturerModal}
                 className="px-4 py-2 min-h-[42px] rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 min-h-[42px] bg-blue-500 text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition shadow-md shadow-blue-500/20"
+                disabled={!selectedCoLecturer}
+                className="px-5 py-2 min-h-[42px] bg-blue-500 text-white rounded-xl text-xs font-semibold hover:bg-blue-600 disabled:bg-blue-300 transition shadow-md shadow-blue-500/20"
               >
                 Grant Access
               </button>

@@ -13,6 +13,7 @@ from models import storage
 from api.v1.views import app_views
 from flask import jsonify, make_response, request, send_file
 from flask_jwt_extended import jwt_required, get_jwt_identity
+from sqlalchemy import or_
 from api.v1.utils.roles import role_required, session_access_required
 from api.v1.utils.webhook_dispatcher import (
     fetch_coursepass_api,
@@ -254,6 +255,34 @@ def lecturer_create_session():
 
 
 # ─── Co-Lecturer Management ───────────────────────────────────────────────────
+
+@app_views.route('/lecturer/lecturers', methods=["GET"], strict_slashes=False)
+@jwt_required()
+@role_required('lecturer', 'admin')
+def lecturer_list_lecturers():
+    """List lecturer/admin accounts for co-lecturer selection, with optional q."""
+    search_q = (request.args.get('q', '') or '').strip()
+    query = ses.query(User).filter(User.role.in_(['lecturer', 'admin']))
+    if search_q:
+        like_pattern = f"%{search_q}%"
+        query = query.filter(
+            or_(
+                User.name.ilike(like_pattern),
+                User.email.ilike(like_pattern),
+            )
+        )
+    users = query.order_by(User.name.asc()).all()
+    data = [
+        {
+            "id": u.id,
+            "name": u.name or "",
+            "email": u.email or "",
+        }
+        for u in users
+        if (u.name or u.email)
+    ]
+    return make_response(jsonify({"data": data, "total": len(data)}), 200)
+
 
 @app_views.route('/lecturer/sessions/<session_id>/co-lecturers', methods=["POST"], strict_slashes=False)
 @jwt_required()

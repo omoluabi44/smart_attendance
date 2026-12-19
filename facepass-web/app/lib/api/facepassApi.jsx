@@ -58,6 +58,12 @@ export const facepassApi = baseApi.injectEndpoints({
     getCoLecturers: builder.query({
       query: (sessionId) => `lecturer/sessions/${sessionId}/co-lecturers`,
     }),
+    getLecturers: builder.query({
+      query: (q) =>
+        q
+          ? `lecturer/lecturers?q=${encodeURIComponent(q)}`
+          : "lecturer/lecturers",
+    }),
     updateSession: builder.mutation({
       query: ({ sessionId, ...body }) => ({
         url: `lecturer/sessions/${sessionId}`,
@@ -267,6 +273,7 @@ export const {
   useGetSessionHistoryQuery,
   useAddCoLecturerMutation,
   useGetCoLecturersQuery,
+  useGetLecturersQuery,
   useUpdateSessionMutation,
   useGetSessionTimetableQuery,
   useSaveSessionTimetableMutation,
