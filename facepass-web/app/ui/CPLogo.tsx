@@ -19,7 +19,7 @@ export default function CourspassLogo({ href = '/', className = '' }: CourspassL
           src="/logo.png"
           width={40}
           height={40}
-          className="hidden md:block object-contain origin-bottom animate-logo-tilt transition-transform duration-300 group-hover:rotate-[18deg] group-hover:scale-110"
+          className="hidden md:block object-contain origin-bottom animate-logo-spin transition-transform duration-300 group-hover:rotate-[180deg]"
           alt="CoursePass Logo"
           priority
         />
@@ -27,7 +27,7 @@ export default function CourspassLogo({ href = '/', className = '' }: CourspassL
           src="/logo.png"
           width={30}
           height={30}
-          className="block md:hidden object-contain origin-bottom animate-logo-tilt transition-transform duration-300 group-hover:rotate-[18deg] group-hover:scale-110"
+          className="block md:hidden object-contain origin-bottom animate-logo-spin transition-transform duration-300 group-hover:rotate-[180deg]"
           alt="CoursePass Logo"
           priority
         />
