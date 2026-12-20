@@ -27,24 +27,33 @@ const baseQuery = fetchBaseQuery({
   credentials: 'include',
 });
 
+// Single-flight refresh: when several queries fail with 401 at once they must
+// share one refresh call instead of each trying (and failing) separately.
+let refreshPromise = null;
+
+const refreshAccessToken = async (api, extraOptions) => {
+  const refresh = getStoredRefreshToken();
+  if (!refresh) return null;
+
+  if (!refreshPromise) {
+    refreshPromise = baseQuery(
+      { url: 'auth/refresh', method: 'POST', body: { refresh } },
+      { ...api, extra: { skipAuth: true } },
+      extraOptions
+    ).finally(() => {
+      refreshPromise = null;
+    });
+  }
+
+  const refreshResult = await refreshPromise;
+  return refreshResult?.data?.access || refreshResult?.data?.access_token || null;
+};
+
 const baseQueryWithReauth = async (args, api, extraOptions) => {
   let result = await baseQuery(args, api, extraOptions);
 
   if (result?.error?.status === 401) {
-    const refresh = getStoredRefreshToken();
-    if (!refresh) {
-      api.dispatch(logout());
-      return result;
-    }
-
-    // Try to refresh
-    const refreshResult = await baseQuery(
-      { url: 'auth/refresh', method: 'POST', body: { refresh } },
-      { ...api, extra: { skipAuth: true } },
-      extraOptions
-    );
-
-    const access = refreshResult?.data?.access || refreshResult?.data?.access_token;
+    const access = await refreshAccessToken(api, extraOptions);
 
     if (access) {
       api.dispatch(updateAccessToken(access));

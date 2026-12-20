@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/app/lib/hooks";
 import { updateAccessToken } from "@/app/lib/features/user/userStore";
 import { REFRESH_TOKEN_KEY } from "@/app/lib/api/apiSlice";
+
+const PROTECTED_PREFIXES = ["/lecturer", "/admin"];
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 const REFRESH_LEAD_MS = 120000;
@@ -52,10 +55,15 @@ async function requestNewAccessToken() {
  */
 export default function SessionKeeper({ children }) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
+  const pathname = usePathname();
   const token = useAppSelector((state) => state.user.access_token);
   const isLoggedIn = useAppSelector((state) => state.user.isLoggedIn);
   const [ready, setReady] = useState(false);
   const checkedOnce = useRef(false);
+  const isProtected = PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname?.startsWith(`${prefix}/`)
+  );
 
   // Gate the first render so queries never leave with a stale token.
   useEffect(() => {
@@ -98,7 +106,18 @@ export default function SessionKeeper({ children }) {
     return () => clearTimeout(timer);
   }, [token, isLoggedIn, dispatch]);
 
+  // A dead session (expired/invalid refresh token) must land on the login page
+  // instead of leaving the dashboard mounted and firing endless 401 requests.
+  useEffect(() => {
+    if (ready && isProtected && !isLoggedIn) {
+      router.replace("/login");
+    }
+  }, [ready, isProtected, isLoggedIn, router]);
+
   if (!ready) return null;
+
+  // Don't render a protected page (or its queries) without a session.
+  if (isProtected && !isLoggedIn) return null;
 
   return children;
 }
