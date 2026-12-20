@@ -18,7 +18,6 @@ import {
   ArrowLeft,
   Settings,
   Download,
-  UserPlus,
   X,
   ScanFace,
   ShieldAlert,
@@ -90,6 +89,10 @@ export default function SessionControlRoom() {
   const [showScannerModal, setShowScannerModal] = useState(false);
   const [showCoLecturerModal, setShowCoLecturerModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showClassLimitModal, setShowClassLimitModal] = useState(false);
+  const [newTotalClasses, setNewTotalClasses] = useState("");
+  const [classLimitError, setClassLimitError] = useState("");
+  const [savingClassTotal, setSavingClassTotal] = useState(false);
   const [coLecturerQuery, setCoLecturerQuery] = useState("");
   const [selectedCoLecturer, setSelectedCoLecturer] = useState(null);
   const {
@@ -523,6 +526,53 @@ export default function SessionControlRoom() {
 
   const { session, stats, lecturers } = dashboard;
   const history = historyData?.data || [];
+  const canManageLecturers = Boolean(dashboard?.can_manage_lecturers);
+  const totalClasses = Number(session?.total_expected_classes ?? 0);
+  const classesTaken = Number(stats?.total_sessions ?? 0);
+  const hasCompletedClasses = totalClasses > 0 && classesTaken >= totalClasses;
+
+  const openAttendanceScanner = () => {
+    if (hasCompletedClasses) {
+      setNewTotalClasses(String(Math.max(totalClasses, classesTaken) + 1));
+      setClassLimitError("");
+      setShowClassLimitModal(true);
+      return;
+    }
+    setShowScannerModal(true);
+  };
+
+  const handleIncreaseClassTotal = async (e) => {
+    e.preventDefault();
+    const nextTotal = Number(newTotalClasses);
+    if (!Number.isInteger(nextTotal) || nextTotal <= classesTaken) {
+      setClassLimitError(
+        `Enter a total greater than the ${classesTaken} classes already taken.`
+      );
+      return;
+    }
+    setSavingClassTotal(true);
+    setClassLimitError("");
+    try {
+      await updateSession({
+        sessionId,
+        total_expected_classes: nextTotal,
+      }).unwrap();
+      setShowClassLimitModal(false);
+      toast.success(`Total classes increased to ${nextTotal}.`);
+      if (refetchDashboard) refetchDashboard();
+      setShowScannerModal(true);
+    } catch (err) {
+      setClassLimitError(
+        String(
+          err?.data?.detail ||
+            err?.data?.error ||
+            "Could not update the total classes."
+        )
+      );
+    } finally {
+      setSavingClassTotal(false);
+    }
+  };
 
   const handleExportExcel = async () => {
     setDownloading(true);
@@ -703,7 +753,7 @@ export default function SessionControlRoom() {
           {/* Right Action Controls (Mobile: Full-width primary scanner CTA + compact scrollable secondary row) */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
             <button
-              onClick={() => setShowScannerModal(true)}
+              onClick={openAttendanceScanner}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold shadow-md shadow-blue-500/20 transition w-full sm:w-auto shrink-0"
             >
               <ScanFace className="w-4 h-4 text-white shrink-0" />
@@ -743,13 +793,14 @@ export default function SessionControlRoom() {
                 )}
               </button>
 
-              <button
-                onClick={openCoLecturerModal}
-                className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition shrink-0"
-              >
-                <UserPlus className="w-3.5 h-3.5 text-slate-500" />
-                <span>Co-Lecturer</span>
-              </button>
+              {canManageLecturers && (
+                <button
+                  onClick={openCoLecturerModal}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition shrink-0"
+                >
+                  <span>Invite Lecturer</span>
+                </button>
+              )}
 
               <button
                 onClick={() => setShowSettingsModal(true)}
@@ -1200,6 +1251,64 @@ export default function SessionControlRoom() {
         sessionName={session.session_name}
         onStartScan={startAttendanceJob}
       />
+
+      {/* ── Class Limit Modal ── */}
+      {showClassLimitModal && (
+        <Modal
+          badge="COURSE COMPLETE"
+          title="All Classes Completed"
+          onClose={() => setShowClassLimitModal(false)}
+        >
+          <p className="text-sm text-slate-600 mb-4">
+            You have already taken attendance for all{" "}
+            <span className="font-semibold text-slate-900">{totalClasses}</span>{" "}
+            classes in this course. Increase the total number of classes to take
+            another attendance.
+          </p>
+          <form onSubmit={handleIncreaseClassTotal} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wider">
+                New Total Classes
+              </label>
+              <input
+                type="number"
+                min={Math.max(totalClasses, classesTaken) + 1}
+                value={newTotalClasses}
+                onChange={(e) => {
+                  setNewTotalClasses(e.target.value);
+                  setClassLimitError("");
+                }}
+                className="w-full border border-slate-200 bg-slate-50/50 focus:bg-white rounded-xl px-4 py-2.5 text-base sm:text-sm outline-none focus:border-slate-900"
+              />
+              <p className="mt-1.5 text-[11px] text-slate-500">
+                {classesTaken} classes taken. New total must be at least{" "}
+                {Math.max(totalClasses, classesTaken) + 1}.
+              </p>
+            </div>
+            {classLimitError ? (
+              <p className="text-xs font-semibold text-rose-600">
+                {classLimitError}
+              </p>
+            ) : null}
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowClassLimitModal(false)}
+                className="px-4 py-2 min-h-[42px] rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingClassTotal}
+                className="px-5 py-2 min-h-[42px] bg-blue-500 text-white rounded-xl text-xs font-semibold hover:bg-blue-600 disabled:bg-blue-300 transition"
+              >
+                {savingClassTotal ? "Updating..." : "Increase & Continue"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
       {/* ── Slide-Over Student Audit Drawer (Fixes previous out-of-scope bug) ── */}
       <StudentAuditDrawer
