@@ -461,10 +461,10 @@ export default function LecturerDashboard() {
                     </div>
                     <div className="bg-slate-50/80 rounded-xl p-2.5 border border-slate-100">
                       <span className="block text-[10px] font-sans text-slate-400 uppercase">
-                        ELIGIBILITY RULE
+                        CLASSES TAKEN
                       </span>
                       <span className="font-sans font-bold text-emerald-700 text-sm">
-                        ≥ 75% Attendance
+                        {session.classes_taken ?? 0} / {session.total_expected_classes ?? 0} Classes
                       </span>
                     </div>
                   </div>
