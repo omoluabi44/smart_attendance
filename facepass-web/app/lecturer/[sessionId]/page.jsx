@@ -1255,15 +1255,12 @@ export default function SessionControlRoom() {
       {/* ── Class Limit Modal ── */}
       {showClassLimitModal && (
         <Modal
-          badge="COURSE COMPLETE"
           title="All Classes Completed"
           onClose={() => setShowClassLimitModal(false)}
         >
           <p className="text-sm text-slate-600 mb-4">
-            You have already taken attendance for all{" "}
-            <span className="font-semibold text-slate-900">{totalClasses}</span>{" "}
-            classes in this course. Increase the total number of classes to take
-            another attendance.
+            You&apos;ve completed all {totalClasses} classes. Increase the total to
+            take another attendance.
           </p>
           <form onSubmit={handleIncreaseClassTotal} className="space-y-4">
             <div>
@@ -1280,10 +1277,6 @@ export default function SessionControlRoom() {
                 }}
                 className="w-full border border-slate-200 bg-slate-50/50 focus:bg-white rounded-xl px-4 py-2.5 text-base sm:text-sm outline-none focus:border-slate-900"
               />
-              <p className="mt-1.5 text-[11px] text-slate-500">
-                {classesTaken} classes taken. New total must be at least{" "}
-                {Math.max(totalClasses, classesTaken) + 1}.
-              </p>
             </div>
             {classLimitError ? (
               <p className="text-xs font-semibold text-rose-600">
