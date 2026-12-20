@@ -702,7 +702,7 @@ export default function SessionControlRoom() {
       await navigator.clipboard.writeText(enrollUrl);
       setCopiedCoursePassLink(true);
       toast.success(
-        "CoursePass link copied! Students who click it will be auto-enrolled and taken to register their face if needed."
+        "Session link copied! Students who click it will be auto-enrolled and taken to register their face if needed."
       );
       setTimeout(() => setCopiedCoursePassLink(false), 2500);
     } catch {
@@ -788,7 +788,7 @@ export default function SessionControlRoom() {
                 ) : (
                   <>
                     <Link2 className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Copy CoursePass Link</span>
+                    <span>Copy Session Link</span>
                   </>
                 )}
               </button>
@@ -991,12 +991,12 @@ export default function SessionControlRoom() {
                     {copiedCoursePassLink ? (
                       <>
                         <Check className="w-4 h-4" />
-                        <span>CoursePass Link Copied!</span>
+                        <span>Session Link Copied!</span>
                       </>
                     ) : (
                       <>
                         <Link2 className="w-4 h-4" />
-                        <span>Copy CoursePass Enrollment Link</span>
+                        <span>Copy Session Link</span>
                       </>
                     )}
                   </button>
