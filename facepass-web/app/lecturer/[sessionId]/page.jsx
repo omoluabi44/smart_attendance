@@ -8,7 +8,6 @@ import {
   useGetSessionHistoryQuery,
   useAddCoLecturerMutation,
   useGetLecturersQuery,
-  useGetAdminUsersQuery,
   useUpdateSessionMutation,
 } from "@/app/lib/api/facepassApi";
 import {
@@ -93,19 +92,11 @@ export default function SessionControlRoom() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [coLecturerQuery, setCoLecturerQuery] = useState("");
   const [selectedCoLecturer, setSelectedCoLecturer] = useState(null);
-  const isAdminUser =
-    user?.role === "admin" ||
-    user?.user_type === "admin" ||
-    Boolean(user?.can_access_admin);
   const {
     data: lecturersData,
     isFetching: loadingLecturers,
     error: lecturersError,
   } = useGetLecturersQuery(undefined, { skip: !showCoLecturerModal });
-  const { data: adminLecturersData, isFetching: loadingAdminLecturers } =
-    useGetAdminUsersQuery("teaching", {
-      skip: !showCoLecturerModal || !isAdminUser || !lecturersError,
-    });
   const [downloading, setDownloading] = useState(false);
   const [copiedCoursePassLink, setCopiedCoursePassLink] = useState(false);
 
@@ -123,21 +114,11 @@ export default function SessionControlRoom() {
     [dashboard]
   );
 
-  const lecturerDirectoryRows = useMemo(() => {
-    const primary = lecturersData?.data || [];
-    if (primary.length > 0) return primary;
-    if (!lecturersError) return [];
-    return (adminLecturersData?.data || []).filter((user) => {
-      const role = String(user.role || "").toLowerCase();
-      return role !== "student" && role !== "";
-    });
-  }, [lecturersData, lecturersError, adminLecturersData]);
-  const loadingLecturerDirectory =
-    loadingLecturers ||
-    (isAdminUser &&
-      Boolean(lecturersError) &&
-      loadingAdminLecturers &&
-      lecturerDirectoryRows.length === 0);
+  const lecturerDirectoryRows = useMemo(
+    () => lecturersData?.data || [],
+    [lecturersData]
+  );
+  const loadingLecturerDirectory = loadingLecturers;
 
   const filteredLecturers = useMemo(() => {
     const rows = lecturerDirectoryRows;
@@ -1263,8 +1244,8 @@ export default function SessionControlRoom() {
                 </div>
               ) : filteredLecturers.length === 0 ? (
                 <div className="px-4 py-4 text-xs text-slate-500">
-                  {lecturersError && !isAdminUser
-                    ? "Could not load lecturers. Backend restart/deploy required."
+                  {lecturersError
+                    ? "Could not load lecturers. Please try again."
                     : "No lecturers found."}
                 </div>
               ) : (
