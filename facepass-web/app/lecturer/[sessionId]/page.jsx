@@ -33,7 +33,6 @@ import {
   Eye,
   Link2,
   Check,
-  Bell,
   RotateCcw,
 } from "lucide-react";
 import Link from "next/link";
@@ -104,8 +103,8 @@ export default function SessionControlRoom() {
     error: lecturersError,
   } = useGetLecturersQuery(undefined, { skip: !showCoLecturerModal });
   const { data: adminLecturersData, isFetching: loadingAdminLecturers } =
-    useGetAdminUsersQuery(undefined, {
-      skip: !showCoLecturerModal || !isAdminUser,
+    useGetAdminUsersQuery("teaching", {
+      skip: !showCoLecturerModal || !isAdminUser || !lecturersError,
     });
   const [downloading, setDownloading] = useState(false);
   const [copiedCoursePassLink, setCopiedCoursePassLink] = useState(false);
@@ -127,14 +126,18 @@ export default function SessionControlRoom() {
   const lecturerDirectoryRows = useMemo(() => {
     const primary = lecturersData?.data || [];
     if (primary.length > 0) return primary;
+    if (!lecturersError) return [];
     return (adminLecturersData?.data || []).filter((user) => {
       const role = String(user.role || "").toLowerCase();
-      return role === "lecturer" || role === "admin";
+      return role !== "student" && role !== "";
     });
-  }, [lecturersData, adminLecturersData]);
+  }, [lecturersData, lecturersError, adminLecturersData]);
   const loadingLecturerDirectory =
     loadingLecturers ||
-    (isAdminUser && loadingAdminLecturers && lecturerDirectoryRows.length === 0);
+    (isAdminUser &&
+      Boolean(lecturersError) &&
+      loadingAdminLecturers &&
+      lecturerDirectoryRows.length === 0);
 
   const filteredLecturers = useMemo(() => {
     const rows = lecturerDirectoryRows;
@@ -758,15 +761,6 @@ export default function SessionControlRoom() {
                   </>
                 )}
               </button>
-
-              <Link
-                href={`/lecturer/${sessionId}/timetable`}
-                title="Configure weekly lecture timetable & push notifications to enrolled CoursePass students"
-                className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl border text-xs font-semibold transition shrink-0 border-blue-200 bg-blue-50/80 hover:bg-blue-100/80 text-black"
-              >
-                <Bell className="w-3.5 h-3.5" />
-                <span>Timetable &amp; Push Alerts</span>
-              </Link>
 
               <button
                 onClick={openCoLecturerModal}
