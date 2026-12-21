@@ -692,11 +692,11 @@ export default function SessionControlRoom() {
     ).replace(/\/$/, "");
     const courseCode = session?.courseID || "";
     const courseName = session?.course_name || courseCode;
-    const enrollUrl = `${baseUrl}/dashboard/CourseDetail?course=${encodeURIComponent(
+    const enrollUrl = `${baseUrl}/dashboard/join?course=${encodeURIComponent(
       courseCode
     )}&courseName=${encodeURIComponent(
       courseName
-    )}&sessionId=${encodeURIComponent(session?.id || sessionId)}&autoEnroll=1`;
+    )}&sessionId=${encodeURIComponent(session?.id || sessionId)}`;
 
     try {
       await navigator.clipboard.writeText(enrollUrl);
