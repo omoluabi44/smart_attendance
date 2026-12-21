@@ -72,6 +72,20 @@ export const facepassApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["LecturerSessions", "AdminSessions"],
     }),
+    getSessionMaterialUploadUrl: builder.query({
+      query: ({ sessionId, fileName, materialType }) =>
+        `lecturer/sessions/${sessionId}/materials/presigned-url?file_name=${encodeURIComponent(
+          fileName
+        )}&material_type=${encodeURIComponent(materialType)}`,
+    }),
+    createSessionMaterial: builder.mutation({
+      query: ({ sessionId, ...body }) => ({
+        url: `lecturer/sessions/${sessionId}/materials`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["LecturerSessions", "AdminSessions"],
+    }),
     getSessionTimetable: builder.query({
       query: (sessionId) => `lecturer/sessions/${sessionId}/timetable`,
       providesTags: (result, error, id) => [{ type: "SessionDashboard", id }],
@@ -275,6 +289,8 @@ export const {
   useGetCoLecturersQuery,
   useGetLecturersQuery,
   useUpdateSessionMutation,
+  useLazyGetSessionMaterialUploadUrlQuery,
+  useCreateSessionMaterialMutation,
   useGetSessionTimetableQuery,
   useSaveSessionTimetableMutation,
   usePushLectureNotificationMutation,

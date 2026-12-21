@@ -13,6 +13,8 @@ import {
   useGetLecturerCoursesQuery,
   useLecturerCreateCourseMutation,
   useLecturerCreateSessionMutation,
+  useLazyGetSessionMaterialUploadUrlQuery,
+  useCreateSessionMaterialMutation,
 } from "@/app/lib/api/facepassApi";
 import {
   Plus,
@@ -43,6 +45,22 @@ const DAYS_OF_WEEK = [
   "Sunday",
 ];
 
+const MAX_NOTE_BYTES = 25 * 1024 * 1024;
+
+function materialTypeFromName(name) {
+  const lower = String(name || "").toLowerCase();
+  if (lower.endsWith(".pdf")) return "PDF";
+  if (lower.endsWith(".docx")) return "DOCX";
+  return null;
+}
+
+function titleFromFileName(name) {
+  return String(name || "")
+    .replace(/\.[^.]+$/, "")
+    .replace(/[_-]+/g, " ")
+    .trim();
+}
+
 export default function LecturerDashboard() {
   const dispatch = useDispatch();
   const router = useRouter();
@@ -58,6 +76,8 @@ export default function LecturerDashboard() {
   const { data: coursesData } = useGetLecturerCoursesQuery();
   const [createCourse, { isLoading: creatingCourse }] = useLecturerCreateCourseMutation();
   const [createSession, { isLoading: creatingSession }] = useLecturerCreateSessionMutation();
+  const [getSessionMaterialUploadUrl] = useLazyGetSessionMaterialUploadUrlQuery();
+  const [createSessionMaterial] = useCreateSessionMaterialMutation();
 
   const [showCourseModal, setShowCourseModal] = useState(false);
   const [showSessionModal, setShowSessionModal] = useState(false);
@@ -74,6 +94,9 @@ export default function LecturerDashboard() {
 
   // Session form
   const [sessionCourseID, setSessionCourseID] = useState("");
+  const [sessionNoteFile, setSessionNoteFile] = useState(null);
+  const [sessionNoteError, setSessionNoteError] = useState("");
+  const [sessionNoteUploading, setSessionNoteUploading] = useState(false);
   const [courseSearch, setCourseSearch] = useState("");
   const [sessionName, setSessionName] = useState("2025/2026");
   const [totalClasses, setTotalClasses] = useState(13);
@@ -171,11 +194,47 @@ export default function LecturerDashboard() {
     }
   };
 
+  const handleSessionNotePick = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const type = materialTypeFromName(file.name);
+    if (!type) {
+      setSessionNoteFile(null);
+      setSessionNoteError("Upload a PDF or Word (.docx) lecture note.");
+      return;
+    }
+    if (file.size > MAX_NOTE_BYTES) {
+      setSessionNoteFile(null);
+      setSessionNoteError("Note is too large. Maximum size is 25 MB.");
+      return;
+    }
+    setSessionNoteFile(file);
+    setSessionNoteError("");
+  };
+
   const handleCreateSession = async (e) => {
     e.preventDefault();
+    if (!sessionCourseID) {
+      toast.error("Select a course from the CoursePass catalog.");
+      return;
+    }
+    const file = sessionNoteFile;
+    if (!file) {
+      setSessionNoteError("Lecture note is required before creating a session.");
+      toast.error("Upload a PDF or Word (.docx) lecture note to create this session.");
+      return;
+    }
+    const materialType = materialTypeFromName(file.name);
+    if (!materialType) {
+      setSessionNoteError("Upload a PDF or Word (.docx) lecture note.");
+      return;
+    }
+    const cleanedTitle =
+      titleFromFileName(file.name).slice(0, 255) || "Lecture Note";
+
     try {
       const selectedCourseObj = courses.find((c) => c.courseID === sessionCourseID);
-      await createSession({
+      const sessionRes = await createSession({
         courseID: sessionCourseID,
         courseName: selectedCourseObj?.courseName || sessionCourseID,
         description: selectedCourseObj?.description || "Synced from CoursePass catalog",
@@ -183,17 +242,62 @@ export default function LecturerDashboard() {
         total_expected_classes: Number(totalClasses),
         timetable: timetableSlots.filter((s) => s.day && s.start_time),
       }).unwrap();
-      toast.success("Course session & weekly timetable created!");
+      const sessionId =
+        sessionRes?.session?.id || sessionRes?.session?.courseID || sessionCourseID;
+
+      setSessionNoteUploading(true);
+      setSessionNoteError("");
+      const presign = await getSessionMaterialUploadUrl({
+        sessionId,
+        fileName: file.name,
+        materialType,
+      }).unwrap();
+      const uploadUrl = presign?.presigned_url || presign?.upload_url;
+      if (!uploadUrl || !presign?.s3_key) {
+        throw new Error("The storage service did not return an upload URL.");
+      }
+      const uploadResponse = await fetch(uploadUrl, {
+        method: "PUT",
+        body: file,
+        headers: {
+          "Content-Type": presign.content_type || file.type || "application/octet-stream",
+        },
+      });
+      if (!uploadResponse.ok) {
+        throw new Error("Could not upload the lecture note to storage.");
+      }
+      const materialRes = await createSessionMaterial({
+        sessionId,
+        title: cleanedTitle,
+        material_type: materialType,
+        description: "Complete lecture material",
+        s3_key: presign.s3_key,
+        category: "NOTE",
+      }).unwrap();
+      const queued = materialRes?.note_processing_queued !== false;
+
+      toast.success(
+        queued
+          ? "Session created. AI note extraction started for the uploaded note."
+          : "Session created, but AI note extraction could not be queued."
+      );
       setShowSessionModal(false);
       setSessionCourseID("");
       setSessionName("2025/2026");
       setTotalClasses(13);
+      setSessionNoteFile(null);
+      setSessionNoteError("");
       setTimetableSlots([
         { day: "Monday", start_time: "09:00", end_time: "11:00", venue: "" },
       ]);
       refetch();
     } catch (err) {
-      toast.error(err?.data?.error || "Failed to create session");
+      setSessionNoteError(
+        String(err?.data?.error || err?.message || "Failed to create session")
+      );
+      toast.error(err?.data?.error || err?.message || "Failed to create session");
+    } finally {
+      setSessionNoteUploading(false);
     }
   };
 
@@ -716,6 +820,35 @@ export default function LecturerDashboard() {
               </div>
             </div>
 
+            {/* Required Lecture Note → AI extraction */}
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2">
+              <div>
+                <span className="text-xs font-bold text-slate-800 block">
+                  Lecture Note (Required)
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  Upload a PDF or Word (.docx) note. AI will extract the course outline and concept notes from it.
+                </span>
+              </div>
+              <input
+                type="file"
+                accept=".pdf,.docx"
+                onChange={handleSessionNotePick}
+                disabled={sessionNoteUploading}
+                className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#007BFF] hover:file:bg-blue-100"
+              />
+              {sessionNoteFile && (
+                <p className="text-[11px] font-semibold text-emerald-700">
+                  Selected: {sessionNoteFile.name}
+                </p>
+              )}
+              {sessionNoteError && (
+                <p className="text-[11px] font-semibold text-rose-600">
+                  {sessionNoteError}
+                </p>
+              )}
+            </div>
+
             {/* Live 75% Threshold Calculation Box */}
             <div className="p-3.5 rounded-xl bg-blue-500 text-white border border-blue-600 flex items-center justify-between gap-2">
               <div>
@@ -743,10 +876,14 @@ export default function LecturerDashboard() {
               </button>
               <button
                 type="submit"
-                disabled={creatingSession || courses.length === 0}
+                disabled={creatingSession || sessionNoteUploading || courses.length === 0}
                 className="px-5 py-2.5 min-h-[42px] bg-blue-500 text-white rounded-xl text-xs font-semibold hover:bg-blue-600 disabled:bg-slate-300 transition shadow-sm shadow-blue-500/20"
               >
-                {creatingSession ? "Creating..." : "Create Session"}
+                {creatingSession || sessionNoteUploading
+                  ? sessionNoteUploading
+                    ? "Uploading note..."
+                    : "Creating..."
+                  : "Create Session"}
               </button>
             </div>
           </form>
